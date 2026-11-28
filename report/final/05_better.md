@@ -2,7 +2,7 @@
 
 **Against a tuned baseline.** Table 3 compares, on each SOSD dataset, the best setting of any learned index with the best tuned non-learned search. Figure 1 shows the best setting of every index.
 
-**Table 3. Main result: mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki).**
+**Table 3. Main result: mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki). Spread (slowest over fastest trial): 1.01 to 1.23, and up to 1.86 on fb, where another program ran during trial 2 (Section 9).**
 
 | Dataset | `std::lower_bound` | Best tuned non-learned | Best learned (size) | Learned vs tuned | Learned vs `std::lower_bound` | Oracle |
 |---|---:|---|---|---:|---:|---:|
@@ -22,7 +22,7 @@
 
 **At the same memory budget.** The Eytzinger layout's speed costs a full copy of the keys. Figure 2 plots every setting of every index by size. With at most 10 MB of index, which is 0.6% of the keys' size, the learned indexes win clearly (Table 4).
 
-**Table 4. Fastest index with at most 10 MB of extra memory (mean ns). The 0-byte searches count as non-learned options.**
+**Table 4. Fastest index with at most 10 MB of extra memory (mean ns, median of 3 trials, spread 1.02 to 1.21). The 0-byte searches count as non-learned options.**
 
 | Dataset | Best non-learned, at most 10 MB | Best learned, at most 10 MB | Learned faster by |
 |---|---|---|---:|
@@ -35,6 +35,6 @@
 
 **Figure 2.** Mean lookup latency against index size for every setting. The dashed line is `std::lower_bound`, which needs no index; the cross is the Eytzinger layout.
 
-Except for the RMI on fb, every learned family sits below the B+tree at every size in Figure 2. With 1 MB, the best learned index is 1.2 to 2.7× faster than the best B+tree of that size, and a 24 KB PGM-index is still nearly 2× faster than `std::lower_bound` on books. The fastest learned settings take 17 to 41 MB, 1 to 3% of the keys' size, and settings of about 4 MB are within 10% of them, except on osm.
+Except for the RMI and RadixSpline on fb, which the 20 outlier keys of Section 7 break, every learned family sits below the B+tree at every size in Figure 2. With 1 MB, the best learned index is 1.2 to 2.7× faster than the best B+tree of that size, and a 24 KB PGM-index is still nearly 2× faster than `std::lower_bound` on books. On books, fb and wiki, the fastest learned settings take 17 to 41 MB, 1 to 3% of the keys' size, and settings of about 4 MB are within 10% of them. On osm the fastest takes 144 MB.
 
 **Answer.** Yes, on three of four datasets, but by 1.2 to 1.9× over the best tuned search, not the 2.3 to 5.4× measured against `std::lower_bound`. Per byte of memory the learned indexes win clearly: 1.5 to 3.5× over a B+tree of the same size.

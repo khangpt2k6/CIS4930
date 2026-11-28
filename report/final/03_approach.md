@@ -9,9 +9,9 @@ We test four learned indexes. Each has a setting that trades memory for accuracy
 | Index | Model | Size setting (values swept) |
 |---|---|---|
 | RMI [1] | a linear root sends the key to one of many linear leaves | leaves: n/32 to n/32768 (6 values) |
-| PGM-index [3] | linear segments with error at most ε, searched recursively | ε from 8 to 2048 (5 values) |
-| RadixSpline [4] | a spline with bounded error, plus a table on key prefixes | (radix bits, error) from (24, 8) to (14, 256) (6 values) |
-| ALEX [5] | an adaptive tree of linear models over gapped arrays; supports inserts | library defaults (Objective 4 only) |
+| PGM-index [4] | linear segments with error at most ε, searched recursively | ε from 8 to 2048 (5 values) |
+| RadixSpline [5] | a spline with bounded error, plus a table on key prefixes | (radix bits, error) from (24, 8) to (14, 256) (6 values) |
+| ALEX [6] | an adaptive tree of linear models over gapped arrays; supports inserts | library defaults (Objective 4 only) |
 
 The RMI is our own two-stage linear version. PGM-index, RadixSpline and ALEX are the authors' libraries at pinned commits. Four drivers share this code:
 
