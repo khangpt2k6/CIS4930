@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType,
-  BorderStyle, HeadingLevel, PageBreak, Footer, PageNumber, ShadingType,
+  BorderStyle, HeadingLevel, Footer, PageNumber, ShadingType,
 } = require('docx');
 
 const HERE = __dirname;
@@ -98,8 +98,9 @@ function build() {
       flush();
       const level = m[1].length;
       const title = m[2];
-      if (/^References/.test(title)) children.push(new Paragraph({ children: [new PageBreak()] }));
+      // pageBreakBefore, not a PageBreak paragraph: that paragraph lands on a blank page when the page before is full
       children.push(new Paragraph({ heading: level === 2 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2, keepNext: true,
+        pageBreakBefore: /^References/.test(title),
         spacing: { before: level === 2 ? 200 : 140, after: 80 }, children: inline(title, { size: level === 2 ? 26 : BODY, bold: true, color: '000000' }) }));
       continue;
     }

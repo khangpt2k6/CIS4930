@@ -271,7 +271,7 @@ async function build() {
       T(s, t, { x: x + 0.45, y: 5.95, w: w - 0.5, h: 0.68, fontSize: 13, bold: true, color: WHITE, valign: 'middle' });
       return x + w;
     }, 0.9);
-    s.addNotes('Machines: see the report\'s Experimental Setup. Objective 3 ran in Ubuntu 24.04 under WSL2 on the Ryzen (g++ 13.3, perf_event_open). The SOSD ARM64 port builds RadixSpline, PGM-index, STX B+tree, RobinHash and binary search; RMI, ALEX and others need x86-only code. ALEX was patched for ARM64 (42/42 unit tests pass). The Intel i7-1355U results (pushed Nov 25) are in the Objective 5 slides; its run conditions (pinning, power, compiler) still need to be recorded. References: [2] Marcus et al., PVLDB 14(1) 2020; [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020; [4] Kipf et al., aiDM 2020; [5] Ding et al., SIGMOD 2020.'); }
+    s.addNotes('Machines: see the report\'s Experimental Setup. Objective 3 ran in Ubuntu 24.04 under WSL2 on the Ryzen (g++ 13.3, perf_event_open). The SOSD ARM64 port builds RadixSpline, PGM-index, STX B+tree, RobinHash and binary search; RMI, ALEX and others need x86-only code. ALEX was patched for ARM64 (42/42 unit tests pass). The Intel i7-1355U results (pushed Nov 25) are in the Objective 5 slides; that run was on Windows 11, 16 GB, pinned to core 0, on battery (compiler not recorded). References: [2] Marcus et al., PVLDB 14(1) 2020; [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020; [4] Kipf et al., aiDM 2020; [5] Ding et al., SIGMOD 2020.'); }
 
   // ================= Q1: Is it better?
   const S1 = 'Q1: Is it better?';
@@ -495,7 +495,7 @@ async function build() {
   // ================= Q4: Does it transfer?
   const S4 = 'Q4: Does it transfer?';
   divider(S4, '04', 'Does it transfer?', 'Objective 5: the same benchmark on x86 and ARM laptops, from in-cache to main-memory sizes', [3]);
-  const SRC5 = 'learned-index-bench: 2M random lookups of existing keys, median of 5 runs after a warm-up; RMI = fastest of 4 leaf counts. Ryzen pinned; M6 unpinned, on battery; Intel conditions not recorded.';
+  const SRC5 = 'learned-index-bench: 2M random lookups of existing keys, median of 5 runs after a warm-up; RMI = fastest of 4 leaf counts. Ryzen and Intel pinned; M6 unpinned; Intel and M6 on battery.';
   const CPUS = [['ryzen', 'AMD Ryzen AI 7 350 (x86)', X86], ['intel', 'Intel Core i7-1355U (x86)', INTEL], ['m6', 'Apple M6 (ARM)', ARM]];
   const cpuChips = (s, y) => CPUS.forEach(([, label, color], i) => chip(s, 0.6 + i * 2.95, y, color, label));
   { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Slow main memory hurts binary search more than the RMI',
@@ -515,7 +515,7 @@ async function build() {
     stat(s, 10.1, 3.6, 2.5, '3.2×', 'Intel slower than Ryzen for binary search at 100M keys', COOL);
     stat(s, 10.1, 5.05, 2.5, '2.1 to 2.2×', 'Intel slower than Ryzen for the RMI at 100M keys');
     source(s, SRC5);
-    s.addNotes('Source: report/figures/objective5/wp5_summary.csv (from learned-index-bench/compare_cpus.py with three CPUs). Uniform binary search ns Ryzen/Intel/M6: 100K 103.4/119.2/25.5, 1M 158.6/215.0/37.4, 10M 320.1/1,019.5/134.9, 100M 525.5/1,691.8/290.8. Best RMI: 100K 31.7/39.8/10.1, 100M 81.1/180.5/33.9. Lognormal behaves the same way: at 100M, Intel binary search 1,642 ns vs Ryzen 515 (3.2x); RMI 279 vs 132 (2.1x). M6 over Ryzen at 100M: binary search 1.7 to 1.8x, RMI 1.8 to 2.4x. Cache: Ryzen 16 MB L3, Intel 12 MB L3, M6 20 MB L2. Intel pinning, power and core type (P or E) were not recorded; Ryzen unpinned rerun was up to 1.59x slower, so ratios under about 1.5x are uncertain.'); }
+    s.addNotes('Source: report/figures/objective5/wp5_summary.csv (from learned-index-bench/compare_cpus.py with three CPUs). Uniform binary search ns Ryzen/Intel/M6: 100K 103.4/119.2/25.5, 1M 158.6/215.0/37.4, 10M 320.1/1,019.5/134.9, 100M 525.5/1,691.8/290.8. Best RMI: 100K 31.7/39.8/10.1, 100M 81.1/180.5/33.9. Lognormal behaves the same way: at 100M, Intel binary search 1,642 ns vs Ryzen 515 (3.2x); RMI 279 vs 132 (2.1x). M6 over Ryzen at 100M: binary search 1.7 to 1.8x, RMI 1.8 to 2.4x. Cache: Ryzen 16 MB L3, Intel 12 MB L3, M6 20 MB L2. Intel ran pinned to core 0 (most likely a P-core) on battery, which can lower its clock; Ryzen unpinned rerun was up to 1.59x slower, so ratios under about 1.5x are uncertain.'); }
 
   { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Learned wins grow with size; small wins depend on the CPU',
       'RMI speedup over binary search on each CPU. Above the grey line, the learned index is faster.');
