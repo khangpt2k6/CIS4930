@@ -1,0 +1,13 @@
+date: 2026-11-29 18:27 EST (start), 2026-11-29 18:30 EST (end)
+machine: MacBook Pro (Mac18,1)
+cpu: Apple M6, 12 (2 Super, 4 Performance, and 6 Efficiency) cores; P-core L1d 131072 B, P-core L2 20971520 B, cache line 128 B
+memory: 16 GB
+os: macOS 27.2.1 (build 26B7131), native (no VM)
+compiler: Apple clang version 17.0.0 (clang-1700.6.3.2)
+flags: -O3 -mcpu=native -std=c++17
+commands: bench results/apple_m6_arm_ac.csv --pin ; bench results/apple_m6_arm_ac_baselines.csv --pin --baselines (each under caffeinate -dims)
+pinning: none. --pin was passed, but macOS has no thread pinning API, so pin_to_core0() in bench.cpp is a no-op; the scheduler picked the core, default QoS
+power: AC Power at start (battery 88%), AC Power at end (battery 88%)
+low power mode: lowpowermode=0 at start, lowpowermode=0 at end (0 = off)
+source: bench.cpp sha256 35c832af5b7bc0037d6771df97de1ab569a38f1d250dac412f8434eda97f6bfe, repo commit 94a8656
+note: other applications closed before the run
