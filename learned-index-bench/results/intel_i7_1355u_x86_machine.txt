@@ -1,0 +1,9 @@
+date: run pushed 2026-11-25 (commit 8c788c2); conditions reported by Vishakha Tiwari on 2026-11-28
+cpu: Intel Core i7-1355U, 13th Gen (2 performance + 8 efficiency cores, 12 threads, up to 5.0 GHz; L3 12 MB)
+gpu: integrated Intel graphics, no dedicated GPU
+memory: 16 GB
+os: Windows 11
+compiler: not recorded
+flags: not recorded
+pinning: core 0, high priority class (--pin)
+power: battery

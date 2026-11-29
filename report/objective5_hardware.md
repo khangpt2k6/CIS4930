@@ -17,8 +17,8 @@ Every teammate runs the same benchmark, `learned-index-bench/bench.cpp`, on thei
 | Architecture | x86-64 | x86-64 (2 P-cores, 8 E-cores) | ARM64 |
 | Last-level cache | 16 MB L3 (from the benchmark README) | 12 MB L3 (Intel specification) | 20 MB L2 per CPU cluster (`sysctl`) |
 | Compiler and flags | not recorded | not recorded | Apple clang 17, `-O3 -mcpu=native` |
-| Thread pinning | pinned (`--pin`) | not recorded | not possible on macOS |
-| Power | not recorded | not recorded | battery |
+| Thread pinning | pinned (`--pin`) | pinned to core 0 (`--pin`) | not possible on macOS |
+| Power | not recorded | battery | battery |
 
 The 8-byte keys alone fill the last-level cache at about 1.6M keys on the Intel, 2.1M keys on the Ryzen and 2.6M keys on the M6. The dotted lines in the figures mark these points.
 
@@ -75,8 +75,9 @@ The 8-byte keys alone fill the last-level cache at about 1.6M keys on the Intel,
 
 - **Three CPUs, one run each.** Each laptop ran the benchmark once (5 timed runs per row). The trends hold on all three machines, but a second run per machine would show how stable each single number is.
 - **Run conditions differ and are partly unrecorded.**
-  - The Ryzen run was pinned. The M6 run was unpinned and on battery.
-  - For the Ryzen and the Intel, the operating system, compiler and power state are not recorded in the repository. For the Intel we also do not know whether the run was pinned, or whether it ran on a P-core or an E-core. An E-core would make its lookups slower.
+  - The Ryzen and Intel runs were pinned. The M6 run was unpinned. The Intel and M6 runs were on battery.
+  - For the Ryzen, the operating system, compiler and power state of this run are not recorded in the repository. For the Intel (Windows 11, 16 GB), only the compiler is missing (`learned-index-bench/results/intel_i7_1355u_x86_machine.txt`).
+  - `--pin` fixes the Intel thread to logical processor 0. Intel hybrid CPUs number their P-cores first, so this is most likely a P-core. Battery power can lower its clock, so its absolute times may be pessimistic.
   - The Ryzen's own repeat runs show how much this matters. Unpinned, it was 8.5% slower on the median row and up to 1.59× slower; without the warm-up run, up to 1.41× slower on one row.
   - Cross-CPU ratios under about 1.5× should therefore be read with care. The 4 to 5× cache-resident gap, the 3× main-memory gap on the Intel and the speedup trends are far larger than this noise.
 - **Noisy rows.** In 9 of 50 M6 rows and 3 of 50 Intel rows, the slowest run was more than 1.2× the median. The worst M6 row was 2.8× (an RMI setting at 100M uniform keys that is not the fastest one, so it is not in Table 5.1); the worst Intel row was 1.44× (binary search, lognormal 100K). Medians are robust to this, but the M6 run should be repeated on AC power.
