@@ -49,6 +49,5 @@ echo "== Three CPUs (AC power; second runs with tuned baselines; earlier battery
   "Intel Core i7-1355U (x86)|#7d3c98|12582912|results/intel_i7_1355u_x86_ac.csv|results/intel_i7_1355u_x86_ac_baselines.csv|results/intel_i7_1355u_x86.csv" \
   "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm_ac.csv|results/apple_m6_arm_ac_baselines.csv|results/apple_m6_arm.csv")
 
-echo "== Report"
-"$PY" report/build_final_report.py
-echo "done: main results table above (Objective 1), summaries in report/figures/"
+echo "done: main results table above (report Table 3), summaries in report/figures/"
+echo "the report itself is built separately: bash report/paper/build.sh (needs pdflatex)"

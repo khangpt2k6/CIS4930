@@ -81,6 +81,7 @@ fb holds 200M keys. 99.9999% are below 2^37, but 21 lie between 2^40 and 2^64. T
 TAG=fb-outliers-kept    EXTRA="--datasets fb_200M_uint64 --only binary_search,rmi,pgm,radixspline" FORCE=1 bash wp12/scripts/run_windows.sh
 TAG=fb-outliers-removed EXTRA="--datasets fb_200M_uint64 --only binary_search,rmi,pgm,radixspline --max-key 1099511627776" FORCE=1 bash wp12/scripts/run_windows.sh
 python wp12/scripts/compare_ablation.py wp12/runs/<kept> wp12/runs/<removed> --copy report/figures/objective1/wp12_fb_outliers.csv
+python wp12/scripts/fb_root_model.py <data dir>/fb_200M_uint64   # refits the RMI root with and without the 20 keys -> report/figures/objective1/fb_root_model.json (report Figure 4a)
 ```
 
 | Index (best setting) | keys as-is: mean / p99 ns | 20 keys above 2^40 removed: mean / p99 ns | Mean speedup |

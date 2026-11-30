@@ -1,6 +1,6 @@
 # Do Learned Indexes Still Win on Modern Hardware?
 
-CIS 4930 Machine Learning for Computer Systems (USF, Fall 2026), final project of Team 01: Riyon Praveen, Vishakha Tiwari, Sevara Badriddinova, Tuan Khang Phan.
+CIS 4930 Machine Learning for Computer Systems (USF, Fall 2026), final project of Team 01: Tuan Khang Phan, Riyon Praveen, Vishakha Tiwari, Sevara Badriddinova.
 
 We benchmark learned indexes (RMI, PGM-index, RadixSpline, ALEX) against tuned non-learned search (binary search with and without branches, the Eytzinger layout, interpolation search, a B+tree) and an oracle. We use the four 200M-key SOSD datasets and synthetic keys on three laptop CPUs (AMD and Intel x86, Apple ARM), and explain the results with hardware counters.
 
@@ -34,7 +34,7 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 
 | File | What it is |
 |---|---|
-| `report/final_report.pdf` (and `.docx`, `.md`) | the final report: abstract, sections 1 to 9, references, appendices |
+| `report/final_report.pdf` | the final report: abstract, sections 1 to 9, references, appendices (LaTeX source in `report/paper/`) |
 | `slides/final_presentation.pptx` (and `.pdf`) | the final presentation |
 | `reproduce.sh` | one command for the main results table |
 
@@ -48,17 +48,15 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 | `wp4/` | 3 | ALEX, B+tree and PGM-index under inserts, range scans and bulk loading (Apple M6) |
 | `sosd-arm64/` | 3, 4 | patches that port SOSD to Apple Silicon, and the ARM runs |
 | `sosd-results-50M/` | 1, 3 | cross-check with the original SOSD benchmark and its tuned RMI on the Intel laptop: six indexes, including a hash table, on 50M keys of each dataset |
-| `report/` | | section files (`report/final/`), longer per-objective write-ups, figures, and the build scripts |
-| `slides/` | | the deck and its generator (`slides/src/final_presentation.js`) |
+| `report/` | | the paper source and its build script (`report/paper/`), longer per-objective write-ups, and figures |
+| `slides/` | | the deck and its generator (`slides/src/final_presentation.js`, diagrams in `slides/src/diagrams.js`) |
 
 Each benchmark folder has a README with its method and run command. Every run folder records the machine, compiler, flags, power source and data checksums, and earlier runs are never overwritten.
 
 ## Rebuild the report and slides
 
 ```bash
-python report/build_final_report.py                       # report/final/*.md -> report/final_report.md
-node report/build_docx.js                                 # -> report/final_report.docx (npm install docx)
-powershell -File report/docx_to_pdf.ps1                   # -> report/final_report.pdf (Microsoft Word), prints the page count
+bash report/paper/build.sh                                # figures + report/paper/main.tex -> report/final_report.pdf; checks the 8-page and 150-word limits (needs pdflatex, matplotlib, pypdf)
 cd slides/src && node final_presentation.js               # -> slides/final_presentation.pptx (npm install pptxgenjs react react-dom react-icons sharp)
 ```
 

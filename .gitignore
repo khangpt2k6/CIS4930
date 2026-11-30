@@ -7,3 +7,10 @@ CIS4930_Project_Progress_Slide_v1*.pptx
 *.wav
 Team01_Midterm.pdf
 *.mp4
+
+# scratch and LaTeX build leftovers
+tmp/
+report/paper/*.aux
+report/paper/*.log
+report/paper/*.out
+report/paper/main.pdf
