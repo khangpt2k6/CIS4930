@@ -10,6 +10,8 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const sharp = require('sharp');
 const Lu = require('react-icons/lu');
+const Si = require('react-icons/si'); // brand marks (Simple Icons): AMD, Intel, Apple, GitHub
+const { makeDiagrams } = require('./diagrams');
 
 let applyTheme = async () => {};
 try { if (process.env.PPTX_THEME_HELPER) ({ applyTheme } = require(process.env.PPTX_THEME_HELPER)); } catch (e) { console.warn('theme helper not loaded; skipping'); }
@@ -18,7 +20,7 @@ try { if (process.env.PPTX_THEME_HELPER) ({ applyTheme } = require(process.env.P
 const NIGHT = '0E1726', NIGHT2 = '1B2840', INK = '162033', BODY = '2A3447', MUTED = '5E6B80', FAINT = '98A3B5';
 const LINE = 'DDE2EA', TINT = 'F2F5F9', WHITE = 'FFFFFF', HOT = 'E4572E', HOTSOFT = 'FCEAE4', AMBER = 'F2A541';
 const COOL = '3B6EA8', COOL2 = '8FA9C9', COOLSOFT = 'E8EEF6', ONDARK = 'C9D3E3', X86 = '33415C', ARM = '1F8A70';
-const HF = 'Cambria', BF = 'Calibri';
+const HF = 'Tw Cen MT', BF = 'Calibri';
 const THEME = { name: 'Learned Indexes', headFontFace: HF, bodyFontFace: BF,
   colors: { dk1: INK, lt1: WHITE, dk2: NIGHT, lt2: TINT, accent1: HOT, accent2: AMBER, accent3: COOL, accent4: COOL2,
             accent5: ARM, accent6: X86, hlink: COOL, folHlink: '6D4C9F' } };
@@ -39,17 +41,17 @@ pres.defineSlideMaster({ title: 'CONTENT', background: { color: WHITE },
   objects: [
     { text: { text: 'Do learned indexes still win on modern hardware?   ·   CIS 4930 Team 01',
               options: { x: 0.6, y: 7.02, w: 8, h: 0.25, fontFace: BF, fontSize: 9, color: FAINT, margin: 0 } } },
-    { placeholder: { options: { name: 'title', type: 'title', x: 0.6, y: 0.88, w: 12.13, h: 0.62, fontFace: HF, fontSize: 30,
+    { placeholder: { options: { name: 'title', type: 'title', x: 1.5, y: 0.82, w: 11.23, h: 0.74, fontFace: HF, fontSize: 38,
                                 bold: true, color: INK, margin: 0, align: 'left', valign: 'top' }, text: '' } },
-    { placeholder: { options: { name: 'sub', type: 'body', x: 0.6, y: 1.5, w: 12.13, h: 0.36, fontFace: BF, fontSize: 14,
+    { placeholder: { options: { name: 'sub', type: 'body', x: 1.5, y: 1.56, w: 11.23, h: 0.36, fontFace: BF, fontSize: 14,
                                 color: MUTED, margin: 0, align: 'left', valign: 'top' }, text: '' } }] });
 
 // ---------- helpers
 const T = (s, text, o) => s.addText(text, Object.assign({ isTextBox: true, margin: 0, fontFace: BF, fontSize: 14, color: BODY, valign: 'top' }, o));
 const ICONS = {};
-async function loadIcons(spec) { // spec: { key: [IconName, hexColor] }
-  for (const [key, [name, color]] of Object.entries(spec)) {
-    const svg = renderToStaticMarkup(React.createElement(Lu[name], { size: 256, color: '#' + color }));
+async function loadIcons(spec) { // spec: { key: [IconName, hexColor, pack] }; pack 'si' = brand marks, default Lucide
+  for (const [key, [name, color, pack]] of Object.entries(spec)) {
+    const svg = renderToStaticMarkup(React.createElement((pack === 'si' ? Si : Lu)[name], { size: 256, color: '#' + color }));
     const buf = await sharp(Buffer.from(svg)).resize(256, 256).png().toBuffer();
     ICONS[key] = 'image/png;base64,' + buf.toString('base64');
   }
@@ -65,19 +67,22 @@ const badge = (s, label, dark) => {
     fill: { color: dark ? NIGHT2 : HOTSOFT }, line: { color: dark ? NIGHT2 : HOTSOFT } });
   T(s, label, { x: 0.6, y: 0.42, w, h: 0.32, fontSize: 10.5, bold: true, color: dark ? AMBER : HOT, align: 'center', valign: 'middle', charSpacing: 1 });
 };
-const content = (sec, badgeText, title, sub) => {
+const SEC_ICON = { INTRODUCTION: 'brain', Q1: 'scale', Q2: 'cpu', Q3: 'alert', Q4: 'laptop', Q5: 'coins', Q6: 'server' };
+const content = (sec, badgeText, title, sub, ic) => {
   const s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: sec });
   badge(s, badgeText);
+  icon(s, ic || SEC_ICON[badgeText.split(' ')[0]] || 'brain', 0.6, 0.86, 0.7, HOTSOFT);
   s.addText(title, { placeholder: 'title' });
   if (sub) s.addText(sub, { placeholder: 'sub' });
   return s;
 };
 const source = (s, text) => T(s, text, { x: 0.6, y: 6.68, w: 12.13, h: 0.3, fontSize: 10, color: MUTED, valign: 'bottom' });
 const stat = (s, x, y, w, big, label, color) => {
-  T(s, big, { x, y, w, h: 0.62, fontFace: HF, fontSize: 32, bold: true, color: color || HOT, valign: 'bottom' });
+  T(s, big, { x, y, w, h: 0.62, fontFace: HF, fontSize: big.includes('→') ? 27 : 34, bold: true, color: color || HOT, valign: 'bottom' });
   T(s, label, { x, y: y + 0.68, w, h: 0.7, fontSize: 13, color: BODY });
 };
-const card = (s, x, y, w, h, fill) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: fill || TINT }, line: { color: fill || TINT } });
+const card = (s, x, y, w, h, fill) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: fill || TINT }, line: { color: fill || TINT },
+  shadow: { type: 'outer', color: '0E1726', opacity: 0.13, blur: 9, offset: 2.5, angle: 90 } }); // a fresh shadow object per call
 const chip = (s, x, y, color, label) => { // legend chip: colored square + label
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: y + 0.05, w: 0.18, h: 0.18, rectRadius: 0.04, fill: { color }, line: { color } });
   T(s, label, { x: x + 0.26, y, w: 2.2, h: 0.28, fontSize: 12, color: BODY, valign: 'middle' });
@@ -163,23 +168,28 @@ async function build() {
     refresh: ['LuRefreshCw', HOT], ban: ['LuBan', HOT], gauge: ['LuGauge', HOT], laptop: ['LuLaptop', HOT],
     checkD: ['LuCheck', AMBER], xD: ['LuX', COOL2], zapD: ['LuZap', AMBER], scale: ['LuScale', HOT], coins: ['LuCoins', HOT],
     search: ['LuSearch', HOT], memory: ['LuMemoryStick', HOT], fork: ['LuGitFork', HOT], ruler: ['LuRuler', HOT],
+    amd: ['SiAmd', 'ED1C24', 'si'], intel: ['SiIntel', '0071C5', 'si'], apple: ['SiApple', '111111', 'si'],
+    amdW: ['SiAmd', WHITE, 'si'], intelW: ['SiIntel', WHITE, 'si'], appleW: ['SiApple', WHITE, 'si'], github: ['SiGithub', WHITE, 'si'],
   });
+  const D = await makeDiagrams(); // SVG drawings (slides/src/diagrams.js)
+  const picture = (s, d, x, y, w, alt) => s.addImage({ data: D[d].data, x, y, w, h: w * D[d].h / D[d].w, altText: alt });
 
   // ================= 1. Title
   pres.addSection({ title: 'Introduction' });
   { const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Introduction' });
     T(s, 'CIS 4930  ·  MACHINE LEARNING FOR COMPUTER SYSTEMS  ·  FALL 2026', { x: 0.6, y: 0.7, w: 12, h: 0.3, fontSize: 12, bold: true, color: AMBER, charSpacing: 2 });
-    T(s, 'Do Learned Indexes Still Win on Modern Hardware?', { x: 0.6, y: 1.35, w: 10.2, h: 2.1, fontFace: HF, fontSize: 48, bold: true, color: WHITE, valign: 'bottom' });
-    T(s, 'RMI, PGM-index, RadixSpline and ALEX against classic indexes, on x86 and ARM laptops', { x: 0.6, y: 3.65, w: 10.5, h: 0.5, fontSize: 20, color: ONDARK });
-    T(s, [{ text: 'Team 01', options: { bold: true, color: WHITE } }, { text: '   Riyon Praveen  ·  Vishakha Tiwari  ·  Sevara Badriddinova  ·  Tuan Khang Phan', options: { color: ONDARK } }],
-      { x: 0.6, y: 4.65, w: 12, h: 0.35, fontSize: 15 });
-    T(s, 'December 2, 2026', { x: 0.6, y: 5.05, w: 6, h: 0.3, fontSize: 13, color: FAINT });
+    T(s, 'Do Learned Indexes Still Win on Modern Hardware?', { x: 0.6, y: 1.15, w: 7.9, h: 2.35, fontFace: HF, fontSize: 46, bold: true, color: WHITE, valign: 'bottom' });
+    picture(s, 'hero', 8.6, 1.2, 4.15, 'Sorted keys as a rising curve, a straight model line through it, and the small search window around the predicted position');
+    T(s, 'RMI, PGM-index, RadixSpline and ALEX against classic indexes, on x86 and ARM laptops', { x: 0.6, y: 3.62, w: 7.9, h: 0.8, fontSize: 20, color: ONDARK });
+    T(s, [{ text: 'Team 01', options: { bold: true, color: WHITE } }, { text: '   Tuan Khang Phan  ·  Riyon Praveen  ·  Vishakha Tiwari  ·  Sevara Badriddinova', options: { color: ONDARK } }],
+      { x: 0.6, y: 4.72, w: 12, h: 0.35, fontSize: 15 });
+    T(s, 'December 2, 2026', { x: 0.6, y: 5.12, w: 6, h: 0.3, fontSize: 13, color: FAINT });
     arrayStrip(s, 0.6, 6.25, 32, 0.32, 0.067, 18, 24, 21, NIGHT2, '5A2A22');
     T(s, 'predicted position, then a small search window', { x: 0.6 + 18 * 0.387, y: 5.85, w: 7 * 0.387 + 1.5, h: 0.3, fontSize: 11, italic: true, color: AMBER });
     s.addNotes('Team members in alphabetical order by first name, as on the proposal. The strip at the bottom is the deck motif: a sorted array, the position a learned index predicts (solid), and the small window it then searches.'); }
 
   // ================= 2. Motivation
-  { const s = content('Introduction', 'MOTIVATION', 'A model beat the B+tree in 2018. Does it still win?');
+  { const s = content('Introduction', 'INTRODUCTION', 'Motivation', null, 'search');
     card(s, 0.6, 1.75, 4.9, 4.85, NIGHT);
     T(s, 'THE 2018 CLAIM [1]', { x: 0.95, y: 2.05, w: 4.2, h: 0.3, fontSize: 12, bold: true, color: AMBER, charSpacing: 1.5 });
     T(s, '70%', { x: 0.95, y: 2.75, w: 4.2, h: 1.0, fontFace: HF, fontSize: 60, bold: true, color: WHITE, valign: 'bottom' });
@@ -200,39 +210,40 @@ async function build() {
     s.addNotes('Source: project proposal and [1] Kraska et al., The Case for Learned Index Structures, SIGMOD 2018, doi:10.1145/3183713.3196909. "Up to 70% faster than cache-optimized B+trees while using an order of magnitude less memory."'); }
 
   // ================= 3. How a learned index works
-  { const s = content('Introduction', 'BACKGROUND', 'Learned indexes predict a position, then search nearby');
-    const lane = (y, label, sub, color) => {
-      T(s, label, { x: 0.6, y, w: 2.3, h: 0.4, fontFace: HF, fontSize: 19, bold: true, color });
-      T(s, sub, { x: 0.6, y: y + 0.45, w: 2.2, h: 0.9, fontSize: 13, color: MUTED });
+  { const s = content('Introduction', 'INTRODUCTION', 'Background', 'A traditional index follows pointers. A learned index predicts where the key is, then checks.');
+    const panel = (x, head, color, d, cap, alt) => {
+      card(s, x, 2.0, 5.96, 4.6, TINT);
+      T(s, head, { x: x + 0.35, y: 2.13, w: 5.3, h: 0.45, fontFace: HF, fontSize: 23, bold: true, color });
+      picture(s, d, x + 0.35, 2.68, 5.26, alt);
+      T(s, cap, { x: x + 0.35, y: 5.6, w: 5.26, h: 0.85, fontSize: 14, color: BODY });
     };
-    const arrow = (x, y, w) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color: FAINT, width: 1.75, endArrowType: 'triangle' } });
-    const pill = (x, y, w, h, text, fill, color) => {
-      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.1, fill: { color: fill }, line: { color: fill } });
-      T(s, text, { x, y, w, h, fontSize: 14, bold: true, color, align: 'center', valign: 'middle' });
-    };
-    // traditional lane
-    card(s, 0.6, 1.95, 12.13, 2.05, TINT);
-    lane(2.15, 'B+tree', 'Traditional: walk the tree, one node per level', COOL);
-    pill(3.2, 2.55, 1.05, 0.6, 'key', WHITE, INK);
-    arrow(4.3, 2.85, 0.55);
-    ['root', 'inner node', 'leaf'].forEach((t, i) => { pill(4.95 + i * 2.0, 2.55, 1.45, 0.6, t, COOLSOFT, COOL); if (i < 2) arrow(6.45 + i * 2.0, 2.85, 0.45); });
-    arrow(10.45, 2.85, 0.45);
-    pill(11.0, 2.55, 1.5, 0.6, 'position', WHITE, INK);
-    T(s, 'Each level is a dependent memory access. Once the tree is larger than the cache, each one can wait on DRAM.', { x: 3.2, y: 3.32, w: 9.3, h: 0.5, fontSize: 13, color: MUTED });
-    // learned lane
-    card(s, 0.6, 4.2, 12.13, 2.4, TINT);
-    lane(4.4, 'Learned index', 'Predict where the key sits in the sorted array', HOT);
-    pill(3.2, 4.85, 1.05, 0.6, 'key', WHITE, INK);
-    arrow(4.3, 5.15, 0.55);
-    pill(4.95, 4.75, 2.05, 0.8, 'model\nf(key) ≈ position', HOT, WHITE);
-    arrow(7.05, 5.15, 0.5);
-    arrayStrip(s, 7.7, 4.95, 12, 0.36, 0.05, 4, 8, 6, WHITE, 'F7C6B6');
-    T(s, 'search ± ε', { x: 7.7 + 4 * 0.41, y: 5.38, w: 5 * 0.41, h: 0.3, fontSize: 12, bold: true, color: HOT, align: 'center' });
-    T(s, 'A wrong prediction costs time, never correctness: the last-mile search still finds the key.', { x: 3.2, y: 5.85, w: 9.3, h: 0.5, fontSize: 13, color: MUTED });
-    s.addNotes('RMI [1]: a top model routes the key to one of many small linear models, which predict the position. PGM-index [3]: piecewise linear segments with error bounded by epsilon. RadixSpline [4]: a spline plus a radix table over key prefixes. ALEX [5]: an updatable tree of models over gapped arrays. In every case a bounded search around the prediction corrects the error.'); }
+    panel(0.6, 'B+tree: follow the pointers', COOL, 'btree', 'Each level is a memory access that depends on the one before it. Once the tree is larger than the cache, each one can wait on main memory.',
+      'A B+tree with a highlighted path from the root through one inner node and one leaf to a position in the sorted array, three hops');
+    panel(6.77, 'Learned index: predict, then search', HOT, 'learned', 'A model maps the key to a position. A wrong prediction costs time, never correctness: a short search around it still finds the key.',
+      'Sorted keys as a rising curve, a straight model line, a predicted position for one key, and a small search window in the array');
+    s.addNotes('RMI [1]: a top model routes the key to one of many small linear models, which predict the position. PGM-index [3]: piecewise linear segments with error bounded by epsilon. RadixSpline [4]: a spline plus a radix table over key prefixes. ALEX [5]: an updatable tree of models over gapped arrays. In every case a bounded search around the prediction corrects the error. The drawings are schematic, not measured data.'); }
+
+  // ================= The four learned indexes
+  { const s = content('Introduction', 'INTRODUCTION', 'Index Structures', 'The four learned indexes we test. Each one trades memory for accuracy in its own way.', 'fork');
+    const items = [
+      ['RMI', 'rmi', 'A linear root model sends the key to one of many linear leaf models.', 'error bounded per leaf', 'A root model fanning out to leaf models, one of which points to a window in the array'],
+      ['PGM-index', 'pgm', 'Linear segments fitted so that no key is more than ε positions away.', 'error at most ε everywhere', 'A curve of keys covered by straight segments inside a narrow error band'],
+      ['RadixSpline', 'radixspline', 'A spline with bounded error, reached through a table on the key prefix.', 'bounded error, fast build', 'A table of key prefixes pointing to two neighboring spline points on a curve'],
+      ['ALEX', 'alex', 'A tree of linear models over arrays that keep gaps, so it can take inserts.', 'the only updatable one', 'A model above three arrays with empty slots, one of which receives a new key'],
+    ];
+    items.forEach(([name, d, body, tag, alt], i) => {
+      const x = 0.6 + i * 3.07, w = 2.92;
+      card(s, x, 2.0, w, 4.6, TINT);
+      T(s, name, { x: x + 0.25, y: 2.13, w: w - 0.5, h: 0.45, fontFace: HF, fontSize: 23, bold: true, color: INK });
+      picture(s, d, x + 0.2, 2.7, w - 0.4, alt);
+      T(s, body, { x: x + 0.25, y: 4.5, w: w - 0.5, h: 1.2, fontSize: 14, color: BODY });
+      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: x + 0.25, y: 5.98, w: w - 0.5, h: 0.38, rectRadius: 0.19, fill: { color: i === 3 ? COOLSOFT : HOTSOFT }, line: { color: i === 3 ? COOLSOFT : HOTSOFT } });
+      T(s, tag, { x: x + 0.25, y: 5.98, w: w - 0.5, h: 0.38, fontSize: 12.5, bold: true, color: i === 3 ? COOL : HOT, align: 'center', valign: 'middle' });
+    });
+    s.addNotes('Report Table 1. RMI [1]: our own two-stage linear version, swept over 6 leaf counts (n/32 to n/32768). PGM-index [3]: the authors\' library, epsilon from 8 to 2048. RadixSpline [4]: the authors\' library, 6 settings of radix bits and error from (24, 8) to (14, 256). ALEX [5]: the authors\' library with its defaults, used for inserts, scans and build time. The RMI bounds its error per leaf only, which is what its p99 tail and the fb outliers expose later. The drawings are schematic.'); }
 
   // ================= 4. Roadmap
-  { const s = content('Introduction', 'ROADMAP', 'Six questions frame our five objectives');
+  { const s = content('Introduction', 'INTRODUCTION', 'Outline', null, 'layers');
     const items = [
       ['Objectives 1 and 2', 'Tuned baselines and an oracle; latency, tail latency, memory'],
       ['Objective 3', 'Hardware counters: branch misses, DRAM fills, page walks'],
@@ -252,9 +263,9 @@ async function build() {
     s.addNotes('The six questions come from the course\'s final project expectations. Each later section answers one of them; the badge at the top of each slide names the question that slide answers.'); }
 
   // ================= 5. Setup
-  { const s = content('Introduction', 'SETUP', 'Three laptops, nine indexes, real and synthetic keys');
+  { const s = content('Introduction', 'INTRODUCTION', 'Experimental Setup', null, 'laptop');
     const cols = [
-      ['laptop', 'Machines', [['AMD Ryzen AI 7 350', 'x86-64, 16 MB L3, Windows; Linux VM for counters'], ['Intel Core i7-1355U', 'x86-64, 12 MB L3, Linux VM; SOSD cross-check'], ['Apple M6', 'ARM64, 16 GB, macOS, Apple clang 17']]],
+      ['laptop', 'Machines', [['AMD Ryzen AI 7 350', 'x86-64, 16 MB L3, Windows; Linux VM for counters'], ['Intel Core i7-1355U', 'x86-64, 12 MB L3, Linux VM; SOSD cross-check'], ['Apple M6', 'ARM64, 16 GB, macOS, clang 17']]],
       ['layers', 'Indexes', [['Learned', 'RMI, PGM-index, RadixSpline, ALEX'], ['Traditional, tuned', 'B+tree, binary search with and without branches, Eytzinger layout, interpolation search, oracle']]],
       ['db', 'Data', [['SOSD real data [2]', 'books, fb, osm, wiki (200M keys)'], ['Synthetic', 'uniform and lognormal, 100K to 100M keys, fixed seeds']]],
     ];
@@ -266,22 +277,49 @@ async function build() {
       rows.forEach(([a, b], j) => {
         const y = 3.1 + j * 0.85;
         const col = a === 'Learned' ? HOT : a === 'Traditional' ? COOL : INK;
-        T(s, a, { x: x + 0.3, y, w: w - 0.6, h: 0.3, fontSize: 14, bold: true, color: col });
-        T(s, b, { x: x + 0.3, y: y + 0.3, w: w - 0.6, h: 0.55, fontSize: 13, color: BODY });
+        const logo = { 'AMD Ryzen AI 7 350': 'amd', 'Intel Core i7-1355U': 'intel', 'Apple M6': 'apple' }[a], dx = logo ? 0.6 : 0;
+        if (logo) s.addImage({ data: ICONS[logo], x: x + 0.3, y: y + 0.08, w: 0.42, h: 0.42, altText: a.split(' ')[0] + ' logo' });
+        T(s, a, { x: x + 0.3 + dx, y, w: w - 0.6 - dx, h: 0.3, fontSize: 14, bold: true, color: col });
+        T(s, b, { x: x + 0.3 + dx, y: y + 0.3, w: w - 0.6 - dx, h: 0.55, fontSize: 13, color: BODY });
       });
     });
     card(s, 0.6, 5.95, 12.13, 0.68, NIGHT);
-    [['Single thread', 2.2], ['Median of 3 trials', 2.6], ['Every number checked against raw logs', 4.0], ['Same checksum from every index', 3.3]].reduce((x, [t, w]) => {
+    [['Single thread', 2.1], ['Median of 3 trials', 2.5], ['Every number checked against raw logs', 3.85], ['Same checksum from every index', 3.3]].reduce((x, [t, w]) => {
       icon(s, 'checkD', x, 6.12, 0.34);
       T(s, t, { x: x + 0.45, y: 5.95, w: w - 0.5, h: 0.68, fontSize: 13, bold: true, color: WHITE, valign: 'middle' });
       return x + w;
-    }, 0.9);
+    }, 0.85);
     s.addNotes('Machines: see the report\'s Experimental Setup. Objective 3 ran in Ubuntu 24.04 under WSL2 on the Ryzen (g++ 13.3, perf_event_open). The SOSD ARM64 port builds RadixSpline, PGM-index, STX B+tree, RobinHash and binary search; RMI, ALEX and others need x86-only code. ALEX was patched for ARM64 (42/42 unit tests pass). The Intel i7-1355U and Apple M6 results in the Objective 5 slides are the AC-power reruns of Nov 29 (Intel: Ubuntu 26.04 under WSL2, g++ 15.2, pinned to one virtual CPU; M6: macOS 27.2.1, Apple clang 17, unpinned). The first runs of both, on Nov 25, were on battery; the tuned-baseline slide of Q4 compares the two. References: [2] Marcus et al., PVLDB 14(1) 2020; [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020; [4] Kipf et al., aiDM 2020; [5] Ding et al., SIGMOD 2020.'); }
+
+  // ================= How a number gets from the keys to the report
+  { const s = content('Introduction', 'INTRODUCTION', 'Benchmark Pipeline', 'From the keys to every number in the report: each stage writes files that the next one checks.', 'refresh');
+    const stages = [
+      ['db', 'Data', ['SOSD: books, fb, osm, wiki, 200M keys each', 'Synthetic: uniform and lognormal keys', 'MD5 of every file checked']],
+      ['cpu', 'Drivers (C++)', ['wp12: lookups and memory', 'learned-index-bench: three CPUs', 'wp3: hardware counters', 'wp4: inserts and scans']],
+      ['ruler', 'Raw results', ['One CSV and log per trial', 'Machine, compiler, flags and power recorded', 'Right position for every query, or no timing']],
+      ['refresh', 'Scripts (Python)', ['Check row counts and checksums', 'Take the median of the trials', 'Stop on any mismatch']],
+      ['chart', 'Outputs', ['Tables 3 to 6', 'Figures 1 to 3', 'The report and this deck']],
+    ];
+    stages.forEach(([ic, head, lines], i) => {
+      const x = 0.6 + i * 2.47, w = 2.25;
+      card(s, x, 2.0, w, 3.5, TINT);
+      icon(s, ic, x + 0.25, 2.2, 0.62, HOTSOFT);
+      T(s, String(i + 1), { x: x + w - 0.75, y: 2.2, w: 0.5, h: 0.62, fontFace: HF, fontSize: 30, bold: true, color: 'D5DCE8', align: 'right', valign: 'middle' });
+      T(s, head, { x: x + 0.25, y: 2.98, w: w - 0.4, h: 0.4, fontFace: HF, fontSize: 20, bold: true, color: INK });
+      T(s, lines.map((t, k) => ({ text: t, options: { bullet: { indent: 12 }, breakLine: k < lines.length - 1 } })), { x: x + 0.22, y: 3.45, w: w - 0.37, h: 1.95, fontSize: 13, color: BODY, paraSpaceAfter: 5 });
+      if (i < stages.length - 1) s.addShape(pres.shapes.CHEVRON, { x: x + w + 0.035, y: 3.58, w: 0.15, h: 0.34, fill: { color: HOT }, line: { color: HOT } });
+    });
+    card(s, 0.6, 5.75, 12.13, 0.85, NIGHT);
+    T(s, [{ text: 'bash reproduce.sh', options: { fontFace: 'Consolas', bold: true, color: AMBER } },
+          { text: '    rebuilds every table and figure from the raw results, in seconds', options: { color: WHITE } }], { x: 0.95, y: 5.75, w: 8.3, h: 0.85, fontSize: 15, valign: 'middle' });
+    T(s, 'measured on', { x: 9.1, y: 5.75, w: 1.35, h: 0.85, fontSize: 12.5, color: ONDARK, align: 'right', valign: 'middle' });
+    ['amdW', 'intelW', 'appleW'].forEach((k, i) => s.addImage({ data: ICONS[k], x: 10.65 + i * 0.68, y: 5.95, w: 0.45, h: 0.45, altText: ['AMD', 'Intel', 'Apple'][i] + ' logo' }));
+    s.addNotes('Repository layout: wp12/ (questions 1 and 2 on the SOSD data), learned-index-bench/ (synthetic keys on three laptops), wp3/ (hardware counters with perf_event_open), wp4/ (ALEX, inserts, scans, build time). Each run folder keeps the trial CSVs, logs, machine.txt and data checksums, and earlier runs are never overwritten. The summarize scripts check row counts, one answer per query and identical results across trials, and stop on a mismatch. reproduce.sh runs all of them and rebuilds the report tables and figures; reproduce.sh --rerun first reruns the SOSD benchmark (about an hour).'); }
 
   // ================= Q1: Is it better?
   const S1 = 'Q1: Is it better?';
   divider(S1, '01', 'Is it better?', 'Objectives 1 and 2: the RMI against tuned non-learned search and an oracle, then lookup speed and memory on four SOSD datasets', [0]);
-  { const s = content(S1, 'Q1  ·  IS IT BETTER?', 'Against a tuned baseline, the RMI\'s lead shrinks to 2.5×',
+  { const s = content(S1, 'Q1  ·  IS IT BETTER?', 'Tuned Baselines',
       'RMI speedup over std::lower_bound (the usual bar) and over the fastest tuned non-learned search. Below the grey line, the RMI loses.');
     const BL = { uni: { std: [2.35, 3.63, 5.98, 5.92, 6.39], best: [0.71, 0.88, 1.87, 2.41, 2.46] },
                  logn: { std: [1.40, 1.68, 2.73, 3.52, 3.92], best: [0.28, 0.45, 0.89, 1.33, 1.47] } };
@@ -315,7 +353,7 @@ async function build() {
   const rng = (vals, d = 1) => { const lo = Math.min(...vals), hi = Math.max(...vals); return lo.toFixed(d) + ' to ' + hi.toFixed(d) + '×'; };
   const wins = sosd.filter(r => r.vsTuned > 1);
   const loss = sosd.filter(r => r.vsTuned <= 1);
-  { const s = content(S1, 'Q1  ·  IS IT BETTER?', `Learned indexes win on ${wins.length} of 4 real datasets, by up to ${Math.max(...wins.map(r => r.vsTuned)).toFixed(1)}×`,
+  { const s = content(S1, 'Q1  ·  IS IT BETTER?', 'Results on Real Data',
       'Mean lookup latency (ns) on 200M SOSD keys: the best setting of each family');
     const labels = sosd.map(r => r.lab);
     s.addChart(pres.charts.BAR, [
@@ -335,7 +373,7 @@ async function build() {
       sosd.map(r => `${r.lab}: std::lower_bound ${r.std.mean_ns.toFixed(0)}, best tuned ${IDX_NAME[r.tuned.index]} ${r.tuned.mean_ns.toFixed(0)}, best learned ${IDX_NAME[r.learned.index]} (${r.learned.config}, ${fmtBytes(r.learned.bytes)}) ${r.learned.mean_ns.toFixed(0)}, oracle ${r.orc.mean_ns.toFixed(0)}; learned vs tuned ${r.vsTuned.toFixed(2)}x, vs std ${r.vsStd.toFixed(1)}x, vs oracle ${r.vsOracle.toFixed(0)}x slower; throughput ${(1000 / r.learned.mean_ns).toFixed(1)} M lookups/s.`).join(' ') +
       ' The mean is a closed loop of independent lookups. Mean trial spread is in the summary CSV (mean_spread).'); }
 
-  { const s = content(S1, 'Q1  ·  IS IT BETTER?', `At 10 MB or less, learned indexes beat a B+tree by ${rng(sosd.map(r => r.budget))}`,
+  { const s = content(S1, 'Q1  ·  IS IT BETTER?', 'Memory and Speed',
       'Mean latency against index size, every setting of every index, 200M SOSD keys (log-log; lower left is better)');
     s.addImage({ path: FIG + 'wp12_size_vs_latency.png', x: 0.6, y: 1.98, w: 8.7, h: 8.7 * 1290 / 2880,
       altText: 'Mean lookup latency against index size for B+tree, RMI, PGM-index and RadixSpline on books, fb, osm and wiki, with std::lower_bound and the Eytzinger layout as references' });
@@ -353,7 +391,7 @@ async function build() {
       sosd.map(r => `${r.lab}: ${IDX_NAME[r.b10t.index]} ${r.b10t.config} ${r.b10t.mean_ns.toFixed(0)} ns (${fmtBytes(r.b10t.bytes)}) vs ${IDX_NAME[r.b10l.index]} ${r.b10l.config} ${r.b10l.mean_ns.toFixed(0)} ns (${fmtBytes(r.b10l.bytes)}), ${r.budget.toFixed(1)}x.`).join(' ') +
       ' The B+tree indexes every s-th key (s = 8 to 8192) and binary-searches the gap, as SOSD\'s BTree does; a full B+tree over 200M keys would not fit in memory beside the keys.'); }
 
-  const armSlide = () => { const s = content('Q4: Does it transfer?', 'Q4  ·  DOES IT TRANSFER?', 'On ARM, RadixSpline is also the fastest ordered index',
+  const armSlide = () => { const s = content('Q4: Does it transfer?', 'Q4  ·  DOES IT TRANSFER?', 'SOSD on ARM',
       'SOSD on Apple M6, lognormal 1M keys, 100K lookups (50% unsuccessful), 1 thread, median of 3 trials');
     s.addImage({ path: FIG + 'arm64_sosd_latency_vs_size.png', x: 0.6, y: 2.0, w: 6.75, h: 6.75 * 880 / 1440,
       altText: 'Median lookup latency versus index size for RadixSpline, PGM-index and STX B+tree, with binary search and RobinHash as references' });
@@ -380,8 +418,18 @@ async function build() {
   // ================= Q2: Why does it win?
   const S2 = 'Q2: Why does it win?';
   divider(S2, '02', 'Why does it win?', 'Objective 3: hardware counters per lookup, read with perf_event_open on the AMD Ryzen AI 7 350 (Linux)', [1]);
+  { const s = content(S2, 'Q2  ·  WHY DOES IT WIN?', 'Lookup Path in Memory', 'Out of cache, what counts is how many memory fetches a lookup must wait for in a row (AMD laptop)');
+    card(s, 0.6, 2.0, 9.0, 4.6, TINT);
+    picture(s, 'memoryPath', 0.9, 2.28, 8.4, 'Left: L2 cache, L3 cache and main memory, with 100K keys fitting in L2 and 100M keys only in main memory. Right: a B+tree lookup as eight waits in a row, a learned lookup as one model step and three waits');
+    T(s, 'A B+tree cannot ask for the next node before the current one arrives. A learned index knows where to look after one small computation.', { x: 0.9, y: 5.6, w: 8.4, h: 0.8, fontSize: 14, color: BODY });
+    card(s, 9.85, 2.0, 2.88, 4.6, COOLSOFT);
+    stat(s, 10.1, 2.15, 2.5, '8 to 10', 'DRAM waits per lookup for a B+tree or a branchless search', COOL);
+    stat(s, 10.1, 3.6, 2.5, '2 to 6', 'DRAM waits per lookup for a learned index');
+    stat(s, 10.1, 5.05, 2.5, '0', 'DRAM waits at 100K keys: they fit in L2, so branch misses decide', COOL);
+    source(s, 'Schematic. Counts from wp3 (next two slides): AMD Ryzen AI 7 350, 1 MB L2 per core, 16 MB L3; 100M uniform or lognormal keys; DRAM fills per lookup, median of 3 trials.');
+    s.addNotes('Source: wp3/runs/20261126-205955-ryzen-wsl/summary/wp3_summary.csv and report Section 6. At 100M keys a learned index fetches 2 to 6 lines from DRAM and walks the page table about once; a B+tree or a branchless search waits for 8 to 10 fetches, one after another. At 100K keys (0.8 MB) no index reaches DRAM. std::lower_bound is the odd one: it fetches over 40 lines, mostly on paths it guesses and then discards, and these overlap, so it is still faster than the branchless search (next slides). The drawing shows the idea, not exact timing.'); }
   const SRC3 = 'AMD Ryzen AI 7 350, Ubuntu 24.04 in WSL2, g++ 13 -O3, 1 thread, same 2M queries for every index, median of 3 trials.';
-  { const s = content(S2, 'Q2  ·  WHY DOES IT WIN?', 'In cache, branch misses decide; in memory, DRAM waits do',
+  { const s = content(S2, 'Q2  ·  WHY DOES IT WIN?', 'Hardware Counters',
       'Cycles per lookup against the counter that tracks them, at 100K keys (fits in L2) and 100M keys (main memory)');
     s.addImage({ path: FIG + 'wp3_in_vs_out_of_cache.png', x: 0.6, y: 2.0, w: 8.75, h: 8.75 * 736 / 1760,
       altText: 'Cycles per lookup versus branch misses at 100K keys and versus DRAM fills at 100M keys, for six indexes on uniform and lognormal keys' });
@@ -396,7 +444,7 @@ async function build() {
     source(s, SRC3);
     s.addNotes('Source: wp3/runs/20261126-205955-ryzen-wsl/summary/wp3_summary.csv (report Tables 3.2 and 3.3). Fit at 100K keys: cycles = 92 + 29 x branch misses, r = 0.97, 12 points (6 indexes x 2 datasets, best RMI). std::lower_bound mispredicts 9.4 of 17 comparisons; branchless search 0 misses, 79 vs 346 cycles. At 100K the branchless search beats the best RMI: 26.1 vs 37.7 ns uniform, 25.9 vs 82.8 ns lognormal. At 1M (in L3) the RMI wins again: 53 vs 97 ns uniform. At 100M: std::lower_bound 707 ns with 43.5 DRAM fills (mostly on discarded guessed paths); branchless 1,094 ns with 8.8 fills that each wait on the previous one. Caveats: WSL2 VM, clock 2.7 to 3.3 GHz, latency trial spread median 1.18x; counts are stable (branch misses within 4%).'); }
 
-  { const s = content(S2, 'Q2  ·  WHY DOES IT WIN?', 'Learned indexes make the fewest trips to main memory',
+  { const s = content(S2, 'Q2  ·  WHY DOES IT WIN?', 'Memory Accesses per Lookup',
       '100M uniform keys (800 MB): DRAM fills and latency per lookup');
     const cats = ['RMI', 'RadixSpline', 'PGM-index', 'STX B+tree', 'Binary search, branchless', 'std::lower_bound'];
     const colors = [HOT, HOT, HOT, COOL, COOL, COOL];
@@ -428,7 +476,7 @@ async function build() {
     const ablBest = (cond, idx) => ABL.filter(r => r.condition === cond && r.index === idx).reduce((a, r) => (!a || r.mean_ns < a.mean_ns ? r : a), null);
     const rmiFb = ablBest('kept', 'rmi'), rmiFbClean = ablBest('removed', 'rmi'), stdFb = ablBest('kept', 'binary_search');
     const rmiWk = bestOf('wiki_ts_200M_uint64', ['rmi']), rsWk = bestOf('wiki_ts_200M_uint64', ['radixspline']);
-    const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Two weak spots: 20 outlier keys, and the RMI\'s tail',
+    const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Outliers and Tail Latency',
       'p99 latency (ns) of lookups timed one at a time, best setting of each index, 200M SOSD keys');
     const P = [['eytzinger', 'Eytzinger (tuned search)', COOL], ['pgm', 'PGM-index', AMBER], ['radixspline', 'RadixSpline', '9C3D1E'], ['rmi', 'RMI', HOT]];
     const labels = sosd.map(r => r.lab);
@@ -452,7 +500,7 @@ async function build() {
     const P50 = [['Binary search', 'Binary search', COOL2], ['B+tree', 'B+tree', COOL], ['Hash table', 'Hash table', X86], ['PGM-index', 'PGM-index', AMBER], ['RadixSpline', 'RadixSpline', '9C3D1E'], ['RMI', 'RMI, tuned', HOT]];
     const v50 = (ds, idx, f = 'mean_ns') => SOSD50.find(r => r.dataset === ds && r.index === idx)[f];
     const hashWins = DS50.filter(([ds]) => P50.every(([i]) => v50(ds, 'Hash table') <= v50(ds, i))).length;
-    const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Cross-check: a tuned RMI survives the outliers, at a price',
+    const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Cross-Check with SOSD',
       'Mean lookup latency (ns): the original SOSD benchmark on the Intel laptop, 50M keys (every fourth key of each dataset)');
     s.addChart(pres.charts.BAR, P50.map(([i, name]) => ({ name, labels: DS50.map(d => d[1]), values: DS50.map(([ds]) => Math.round(v50(ds, i))) })),
       axis({ x: 0.55, y: 2.0, w: 9.0, h: 3.75, barDir: 'col', chartColors: P50.map(p => p[2]), barGapWidthPct: 45, valAxisMinVal: 0, valAxisMaxVal: 1200,
@@ -473,7 +521,7 @@ async function build() {
       'It differs from our 200M run in CPU (Intel, not AMD), operating system (WSL2), framework, RMI and key count at once, so we compare ratios, not times.'); }
 
   const SRC4 ='Apple M6, -O3, 1 thread, median of 3 trials, AC power. books and osm from SOSD: 10M distinct keys sampled from 800M. All indexes returned identical checksums.';
-  { const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Hard-to-model keys and inserts erase ALEX\'s lead',
+  { const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Inserts and Hard Data',
       'Bulk-load half the keys, then 2M operations mixing lookups and inserts: throughput in million operations per second');
     const mix = (x, title, d) => {
       T(s, title, { x, y: 2.0, w: 4.4, h: 0.32, fontSize: 14, bold: true, color: INK });
@@ -496,7 +544,7 @@ async function build() {
     source(s, SRC4);
     s.addNotes('Source: wp4/runs/20261125-111310-m6/summary/wp4_summary.csv (mixed rows). M ops/s, books/osm. 0%: ALEX 43.8/15.4, B+tree 7.1/8.0, DynPGM 18.1/14.2. 10%: 36.2/12.8, 6.4/6.6, 7.8/6.5. 50%: 16.0/6.9, 5.9/4.9, 8.6/7.4. 90%: 13.0/5.7, 5.2/5.5, 12.7/12.4. Synthetic uniform and lognormal behave like books (report Table 4.1). Inserts are random keys from the same dataset; no sequential inserts or deletes tested. Replicated on battery for synthetic data (median difference 3.4%).'); }
 
-  { const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Static PGM wins long scans; ALEX builds up to 76× slower',
+  { const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Range Scans and Build Time',
       'Range scans on osm (ns per scan), and bulk-load time for all 10M keys (ms)');
     T(s, 'Range scan time on osm (ns)', { x: 0.6, y: 2.0, w: 5.8, h: 0.32, fontSize: 14, bold: true, color: INK });
     const L3 = ['10 keys', '100 keys', '1000 keys'];
@@ -527,12 +575,18 @@ async function build() {
   divider(S4, '04', 'Does it transfer?', 'Objective 5: the same benchmark on x86 and ARM laptops, from in-cache to main-memory sizes', [3]);
   const SRC5 = 'learned-index-bench: 2M random lookups of existing keys, median of 5 runs after a warm-up; RMI = fastest of 4 leaf counts. All three on AC power; Ryzen and Intel pinned (Intel inside a Linux VM); M6 unpinned.';
   const CPUS = [['ryzen', 'AMD Ryzen AI 7 350 (x86)', X86], ['intel', 'Intel Core i7-1355U (x86)', INTEL], ['m6', 'Apple M6 (ARM)', ARM]];
-  const cpuChips = (s, y) => CPUS.forEach(([, label, color], i) => chip(s, 0.6 + i * 2.95, y, color, label));
+  const CPU_LOGO = { ryzen: 'amd', intel: 'intel', m6: 'apple' };
+  const cpuChips = (s, y) => CPUS.forEach(([c, label, color], i) => { // line color, vendor mark, name
+    const x = 0.6 + i * 2.95;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: y + 0.05, w: 0.18, h: 0.18, rectRadius: 0.04, fill: { color }, line: { color } });
+    s.addImage({ data: ICONS[CPU_LOGO[c]], x: x + 0.27, y: y - 0.03, w: 0.34, h: 0.34, altText: label.split(' ')[0] + ' logo' });
+    T(s, label, { x: x + 0.7, y, w: 2.2, h: 0.28, fontSize: 12, color: BODY, valign: 'middle' });
+  });
   const over = (a, b, d, key, idx) => idx.map(i => WP5[a][d][key][i] / WP5[b][d][key][i]); // CPU a over CPU b at the given sizes
   const both = (f) => f('uni').concat(f('logn'));
   const sp5 = (c, d) => ratio(WP5[c][d].bs, WP5[c][d].rmi);
   const f1 = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Slow main memory hurts binary search more than the RMI',
+  { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Latency on Three CPUs',
       'Lookup latency (ns, log scale) on three laptops, uniform keys. 100K and 1M keys fit in cache; 10M and up do not.');
     const lat = (x, title, key) => {
       T(s, title, { x, y: 2.0, w: 4.3, h: 0.32, fontSize: 14, bold: true, color: INK });
@@ -556,7 +610,7 @@ async function build() {
       '. M6 over Ryzen at 100M: binary search ' + span(both(d => over('ryzen', 'm6', d, 'bs', [4]))) + ', RMI ' + span(both(d => over('ryzen', 'm6', d, 'rmi', [4]))) +
       '. Cache: Ryzen 16 MB L3, Intel 12 MB L3, M6 20 MB L2. Intel and M6 are the AC-power reruns of Nov 29; the Intel rerun is inside WSL2, where pinning fixes only a virtual CPU. The Ryzen unpinned rerun was up to 1.59x slower, so ratios under about 1.5x are uncertain.'); }
 
-  { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Learned wins grow with size; small wins depend on the CPU',
+  { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Speedup on Three CPUs',
       'RMI speedup over binary search on each CPU. Above the grey line, the learned index is faster.');
     const sp = (x, title, d) => {
       T(s, title, { x, y: 2.0, w: 4.3, h: 0.32, fontSize: 14, bold: true, color: INK });
@@ -585,7 +639,7 @@ async function build() {
     const out = WP5_POWER.filter(r => r.cpu === CPU_KEY.intel && r.n >= 1e7);
     const bat = out.map(r => r.bs_battery_over_ac).concat(out.map(r => r.rmi_battery_over_ac));
     const pw = WP5_POWER.find(r => r.cpu === CPU_KEY.intel && r.dataset === 'uniform' && r.n >= 9e7);
-    const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'The win over a tuned search transfers on uniform keys only',
+    const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Tuned Baselines on Three CPUs',
       'RMI speedup over the fastest tuned non-learned search on each CPU (second run of each laptop). Above the grey line, the RMI is faster.');
     const tn = (x, title, d) => {
       T(s, title, { x, y: 2.0, w: 4.3, h: 0.32, fontSize: 14, bold: true, color: INK });
@@ -614,7 +668,7 @@ async function build() {
   // ================= Q5 + Q6: cost and deployment
   const S5 = 'Q5 and Q6: Is it worth it?';
   divider(S5, '05', 'Is it worth it?', 'What a learned index costs to build, when that cost pays back, and where it would run in a real system', [4, 5]);
-  { const s = content(S5, 'Q5  ·  WHAT DOES IT COST?', 'Easy data repays the build in under one lookup per key',
+  { const s = content(S5, 'Q5  ·  WHAT DOES IT COST?', 'Break-Even Cost',
       'Break-even lookups per key against a B+tree: learned indexes on 200M SOSD keys (AMD laptop), ALEX on 10M keys (Apple M6)');
     card(s, 0.6, 2.0, 4.6, 4.6, NIGHT);
     T(s, 'BREAK-EVEN', { x: 0.9, y: 2.25, w: 4, h: 0.3, fontSize: 12, bold: true, color: AMBER, charSpacing: 1.5 });
@@ -636,7 +690,7 @@ async function build() {
     source(s, 'Learned vs the fastest B+tree setting, mean latency, median of 3 trials. ALEX: extra build time per key from the 10M-key bulk load; time saved from the read-only or 90% insert mix (estimates).');
     s.addNotes('SOSD 200M rows: report Table 6 (wp12/scripts/report_tables.py), learned index vs the fastest B+tree setting. Earlier M6 data point: RadixSpline vs STX B+tree (SOSD, M6, lognormal 1M): N* = 0.71. ALEX vs B+tree on books (wp4_summary.csv): build 78.13 vs 1.78 ns per key = 76.36 ns extra; mixed 0% inserts 22.81 vs 140.40 ns per op = 117.59 ns saved; N* = 0.65. osm: 141.86 vs 1.87 = 140.00 ns extra; 64.77 vs 125.77 = 61.00 ns saved; N* = 2.30. osm at 90% inserts: 174.72 vs 182.11 ns per op = 7.39 ns saved; N* = 18.9. Caveat: the mixed workload runs on a half-loaded index (5M keys), while build time is per key of the 10M-key load; treat N* as an estimate. Training cost here is the build itself: learned indexes need no labels and no GPU.'); }
 
-  { const s = content(S5, 'Q6  ·  WOULD ANYONE USE IT?', 'Use it on read-mostly data; a wrong model only costs time');
+  { const s = content(S5, 'Q6  ·  WOULD ANYONE USE IT?', 'Deployment');
     const cells = [
       ['server', 'Where it runs', 'Inside a storage engine, over sorted data that is read far more often than written, for example immutable sorted files that are rebuilt during bulk loads or compaction.'],
       ['shield', 'What happens when it is wrong', 'The last-mile search still finds the key; a bad prediction only widens the search. With PGM-index (ε = 64), a lookup searches at most 129 positions.'],
@@ -656,7 +710,7 @@ async function build() {
   pres.addSection({ title: 'Conclusion' });
   { const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusion' });
     badge(s, 'CONCLUSION', true);
-    T(s, 'Learned indexes still win, but only in the right conditions', { x: 0.6, y: 0.88, w: 12.13, h: 0.65, fontFace: HF, fontSize: 30, bold: true, color: WHITE });
+    T(s, 'Summary of Findings', { x: 0.6, y: 0.82, w: 12.13, h: 0.74, fontFace: HF, fontSize: 38, bold: true, color: WHITE });
     const col = (x, ic, head, color, items) => {
       card(s, x, 1.85, 5.96, 3.2, NIGHT2);
       icon(s, ic, x + 0.3, 2.1, 0.42);
@@ -680,8 +734,9 @@ async function build() {
 
   { const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusion' });
     T(s, 'Questions?', { x: 0.6, y: 1.6, w: 12, h: 1.4, fontFace: HF, fontSize: 66, bold: true, color: WHITE, valign: 'bottom' });
-    T(s, 'Code, data and results: github.com/khangpt2k6/CIS4930', { x: 0.6, y: 3.2, w: 12, h: 0.45, fontSize: 20, color: ONDARK });
-    T(s, 'Riyon Praveen  ·  Vishakha Tiwari  ·  Sevara Badriddinova  ·  Tuan Khang Phan', { x: 0.6, y: 3.75, w: 12, h: 0.4, fontSize: 15, color: FAINT });
+    s.addImage({ data: ICONS.github, x: 0.6, y: 3.2, w: 0.42, h: 0.42, altText: 'GitHub logo' });
+    T(s, 'Code, data and results: github.com/khangpt2k6/CIS4930', { x: 1.2, y: 3.2, w: 11.4, h: 0.45, fontSize: 20, color: ONDARK, valign: 'middle' });
+    T(s, 'Tuan Khang Phan  ·  Riyon Praveen  ·  Vishakha Tiwari  ·  Sevara Badriddinova', { x: 0.6, y: 3.75, w: 12, h: 0.4, fontSize: 15, color: FAINT });
     arrayStrip(s, 0.6, 6.25, 32, 0.32, 0.067, 18, 24, 21, NIGHT2, '5A2A22');
     s.addNotes('References: [1] Kraska et al., SIGMOD 2018. [2] Marcus et al., PVLDB 14(1) 2020. [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020. [4] Kipf et al., aiDM 2020. [5] Ding et al., SIGMOD 2020.'); }
 
