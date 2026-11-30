@@ -11,4 +11,4 @@ We benchmark four learned indexes (RMI, PGM-index, RadixSpline and ALEX) against
 - **Rung 3: except on outliers, small data, changing data and some CPUs.** On fb, 20 outlier keys out of 200M make the RMI nearly as slow as binary search, and removing them speeds it up 3.2×. A tuned search wins while the keys fit in cache, the RMI's p99 is 1.4 to 2.4× the PGM-index's, inserts and long scans erase ALEX's lead, and on the Apple M6 a small-data win turns into a loss (Section 7).
 - **Rung 4: and the build pays off quickly.** Training needs no labels or GPU. Against a B+tree, the build is repaid after 0.03 to 0.28 lookups per key (Section 8).
 
-Sections 2 to 4 describe the baselines, the learned indexes and the setup. Sections 5 to 8 answer the six questions of the course: is it better, why, where does it fail, does it transfer, what does it cost, and would anyone use it.
+Sections 2 to 4 give the baselines, the learned indexes and the setup. Sections 5 to 8 answer the six questions of the course.

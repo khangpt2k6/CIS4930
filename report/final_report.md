@@ -19,7 +19,7 @@ We benchmark four learned indexes (RMI, PGM-index, RadixSpline and ALEX) against
 - **Rung 3: except on outliers, small data, changing data and some CPUs.** On fb, 20 outlier keys out of 200M make the RMI nearly as slow as binary search, and removing them speeds it up 3.2×. A tuned search wins while the keys fit in cache, the RMI's p99 is 1.4 to 2.4× the PGM-index's, inserts and long scans erase ALEX's lead, and on the Apple M6 a small-data win turns into a loss (Section 7).
 - **Rung 4: and the build pays off quickly.** Training needs no labels or GPU. Against a B+tree, the build is repaid after 0.03 to 0.28 lookups per key (Section 8).
 
-Sections 2 to 4 describe the baselines, the learned indexes and the setup. Sections 5 to 8 answer the six questions of the course: is it better, why, where does it fail, does it transfer, what does it cost, and would anyone use it.
+Sections 2 to 4 give the baselines, the learned indexes and the setup. Sections 5 to 8 answer the six questions of the course.
 
 ## 2 Background and baselines
 
@@ -38,7 +38,7 @@ An index over a sorted array of 64-bit keys answers a lookup with the position o
 
 ## 3 Approach
 
-A learned index treats a lookup as regression. The model maps a key to its position, which is the cumulative distribution of the keys scaled by n. The training labels are the positions themselves, so labels cost nothing. Training is a fit over the sorted keys when the index is built. A lookup evaluates the model, then searches a small window around the prediction. Each index stores its largest prediction error at build time, so the window always contains the answer. A bad prediction costs time, but it can never return a wrong result.
+A learned index treats a lookup as regression. The model maps a key to its position, which is the cumulative distribution of the keys scaled by n. The training labels are the positions themselves, so labels cost nothing. Training is a fit over the sorted keys when the index is built. A lookup evaluates the model, then searches a small window around the prediction. Each index stores its largest prediction error at build time, so the window always contains the answer.
 
 We test four learned indexes. Each has a setting that trades memory for accuracy.
 
@@ -51,12 +51,7 @@ We test four learned indexes. Each has a setting that trades memory for accuracy
 | RadixSpline [5] | a spline with bounded error, plus a table on key prefixes | (radix bits, error) from (24, 8) to (14, 256) (6 values) |
 | ALEX [6] | an adaptive tree of linear models over gapped arrays; supports inserts | library defaults (Objective 4 only) |
 
-The RMI is our own two-stage linear version. PGM-index, RadixSpline and ALEX are the authors' libraries at pinned commits. Four drivers share this code:
-
-- `wp12` (questions 1 and 2): every index and baseline above on the four SOSD datasets. It reports mean, median and 99th-percentile (p99) latency, build time and index size.
-- `learned-index-bench` (questions 1 and 4): the RMI, the binary search variants and the oracle on synthetic keys from 100K to 100M, run on three laptops.
-- `wp3` (question 2): hardware counters per lookup, read with Linux `perf_event_open`.
-- `wp4` (question 3): ALEX, the B+tree and two PGM variants under inserts, range scans and bulk loading.
+The RMI is our own two-stage linear version. PGM-index, RadixSpline and ALEX are the authors' libraries at pinned commits. Four drivers share this code: `wp12` (questions 1 and 2: every index and baseline on the four SOSD datasets, with mean, median and 99th-percentile (p99) latency, build time and size), `learned-index-bench` (questions 1 and 4: the RMI, the binary search variants and the oracle on synthetic keys, on three laptops), `wp3` (question 2: hardware counters per lookup, read with Linux `perf_event_open`) and `wp4` (question 3: ALEX, the B+tree and two PGM variants under inserts, range scans and bulk loading).
 
 The budget of a learned index is its build time (training) and its size (the model). Inference is the lookup itself. We report all three.
 
@@ -68,8 +63,8 @@ The budget of a learned index is its build time (training) and its size (the mod
 |---|---|---|
 | AMD laptop, Windows | Ryzen AI 7 350 (4 Zen 5 and 4 Zen 5c cores; 1 MB L2 per core; 16 MB L3); 15.3 GB; Windows 11; MinGW g++ 16.1, `-O3 -march=native`; pinned to one core; AC power (Section 9 notes one exception) | questions 1, 2, 4 |
 | AMD laptop, Linux VM | the same laptop; Ubuntu 24.04 under WSL2; g++ 13.3; pinned | question 2 (counters) |
-| Intel laptop | Core i7-1355U (2 performance and 8 efficiency cores; 12 MB L3); 16 GB; Windows 11; pinned to core 0; battery power; compiler not recorded | question 4 |
-| Apple laptop | M6 MacBook Pro; 16 GB; macOS 27.2; Apple clang 17, `-O3 -mcpu=native`; macOS cannot pin threads | questions 3, 4 |
+| Intel laptop | Core i7-1355U (2 performance and 8 efficiency cores; 12 MB L3); 16 GB; Ubuntu 26.04 under WSL2 on Windows 11; g++ 15.2, `-O3 -march=native`; pinned to one virtual CPU; AC power | question 4; SOSD cross-check |
+| Apple laptop | M6 MacBook Pro; 16 GB; macOS 27.2; Apple clang 17, `-O3 -mcpu=native`; AC power; macOS cannot pin threads | questions 3, 4 |
 
 **Workloads.**
 
@@ -78,15 +73,15 @@ The budget of a learned index is its build time (training) and its size (the mod
 - **Workloads beyond lookups** (question 3): 10M-key samples of books and osm, and seeded synthetic sets, under mixed lookups and inserts, range scans and bulk loading.
 - **Queries**: 2M keys drawn at random from the data (fixed seed). The same queries go to every index.
 
-**Two latency measures.** The *mean* is the time for all 2M lookups in a loop, divided by 2M. Consecutive lookups are independent, so the core can overlap their memory accesses; 1000 / mean is the single-thread throughput in million lookups per second. The *p50* and *p99* time each lookup on its own between serializing timestamp reads. Then lookups cannot overlap, and each pays its full latency. The timer costs 20 to 30 ns, which we measure and subtract, and it ticks in 10 ns steps.
+**Two latency measures.** The *mean* is the time for all 2M lookups in a loop, divided by 2M. Consecutive lookups are independent, so the core can overlap their memory accesses; 1000 / mean is the single-thread throughput in million lookups per second. The *p50* and *p99* time each lookup alone between serializing timestamp reads, so lookups cannot overlap and each pays its full latency. The timer costs 20 to 30 ns, which we measure and subtract, and it ticks in 10 ns steps.
 
-**Runs and checks.** For SOSD, every number is the median of 3 trials. In each trial a mean is the median of 5 timed passes after a warm-up pass, and a percentile is the median of 3 passes over 500K queries. Other experiments state their repeats with their tables. Before timing, an index must return the right position for every query, or the driver stops. Each run folder records the machine, compiler, flags, power source and data checksums, and scripts rebuild every table from the raw files.
+**Runs and checks.** For SOSD, every number is the median of 3 trials. In each trial a mean is the median of 5 timed passes after a warm-up pass, and a percentile is the median of 3 passes over 500K queries. Other experiments state their repeats with their tables. A spread is the slowest trial over the fastest. Each run folder records the machine, compiler, flags, power source and data checksums, and scripts rebuild every table from the raw files. The code and sweeps were fixed on the AMD laptop: the other two laptops, the inserts and the scans are held-out tests.
 
 ## 5 Is it better?
 
 **Against a tuned baseline.** Table 3 compares, on each SOSD dataset, the best setting of any learned index with the best tuned non-learned search. Figure 1 shows the best setting of every index.
 
-**Table 3. Main result: mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki). Spread (slowest over fastest trial): 1.01 to 1.23, and up to 1.86 on fb, where another program ran during trial 2 (Section 9).**
+**Table 3. Mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki). Spread: 1.01 to 1.23, and up to 1.86 on fb, where another program ran during trial 2.**
 
 | Dataset | `std::lower_bound` | Best tuned non-learned | Best learned (size) | Learned vs tuned | Learned vs `std::lower_bound` | Oracle |
 |---|---:|---|---|---:|---:|---:|
@@ -98,7 +93,7 @@ The budget of a learned index is its build time (training) and its size (the mod
 - Against `std::lower_bound`, the usual bar, the best learned index is 2.3 to 5.4× faster.
 - Against the best tuned search, the gain is much smaller: 1.6× on books and 1.9× on wiki, but only 1.16× on osm, where RadixSpline needs 144 MB to get there. On fb the learned index loses (0.83×).
 - The best learned index is still 10 to 26× slower than the oracle, so better models have room to gain.
-- On synthetic keys the picture is the same. At 100M keys the RMI's lead falls from 6.4× over `std::lower_bound` to 2.5× over the best tuned search (uniform keys), and from 3.9× to 1.5× (lognormal keys).
+- On synthetic keys the picture is the same: at 100M keys the RMI's lead falls from 6.4× to 2.5× against the best tuned search (uniform), and from 3.9× to 1.5× (lognormal).
 
 ![Figure 1](figures/objective1/fig1_2_sosd_mean_p99.png)
 
@@ -127,7 +122,7 @@ Except for the RMI and RadixSpline on fb, which the 20 outlier keys of Section 7
 
 We read hardware counters around the lookup loop on the AMD laptop, under Linux (same keys and queries as the synthetic runs). A pointer-chase calibration confirmed that each counter reports the expected cache level inside the virtual machine. Table 5 shows two regimes.
 
-**Table 5. Per lookup, uniform keys, median of 3 trials. RMI is the fastest of 4 leaf counts.**
+**Table 5. Per lookup, uniform keys, median of 3 trials. RMI is the fastest of 4 leaf counts. Spread: latency 1.04 to 1.60, counts within 20%.**
 
 | Index | 100K keys (in L2): ns | Branch misses | 100M keys (in DRAM): ns | DRAM fills | Page walks |
 |---|---:|---:|---:|---:|---:|
@@ -144,17 +139,17 @@ We read hardware counters around the lookup loop on the AMD laptop, under Linux 
 
 **Ablation: model accuracy becomes memory traffic.** On 100M lognormal keys, shrinking the RMI from 1.5M leaves (37 MB) to 24K leaves (0.6 MB) widens its search window from 2^6.6 to 2^11.9 keys on average. DRAM fills rise from 6.2 to 32.9 per lookup, and latency from 174 to 437 ns. On uniform keys the model stays accurate at every size (2.1 to 3.5 fills).
 
-**Overlap between lookups.** Our mean runs independent lookups in a loop, so the core works on several at once. Timed alone, `std::lower_bound` and the B+tree slow down 1.5 to 1.6×, the Eytzinger layout 2.1 to 2.2×, and the RMI and RadixSpline 2.3 to 3.3× (SOSD data; books, osm and wiki). Even the oracle's single read takes about 200 ns alone, against 12 ns in the loop. A learned lookup is short and independent of the previous one, so several fit in flight at once. When lookups cannot overlap, the learned lead over the best tuned search shrinks: from 1.64× to 1.31× on books and from 1.93× to 1.47× on wiki.
+**Overlap between lookups.** Our mean runs independent lookups in a loop, so the core works on several at once. Timed alone, `std::lower_bound` and the B+tree slow down 1.5 to 1.6×, the Eytzinger layout 2.1 to 2.2×, and the RMI and RadixSpline 2.3 to 3.3× (SOSD data; books, osm and wiki). A learned lookup is short and independent of the previous one, so several fit in flight at once. When lookups cannot overlap, the learned lead over the best tuned search shrinks: from 1.64× to 1.31× on books and from 1.93× to 1.47× on wiki.
 
 ## 7 Where it fails, and transfer
 
-**Hard data and outliers.** The learned lead depends on the data (Table 3). The keys of books and wiki follow smooth curves, and RadixSpline wins clearly. osm is hard to model: RadixSpline needs 144 MB to beat the tuned search, by only 1.16×. On fb two learned indexes fail. The RMI's average search window is 2^19 keys at five of its six sizes, and it is barely faster than `std::lower_bound` (705 vs 749 ns). RadixSpline does little better (547 ns). The cause is 20 keys out of 200M. Of fb's keys, 99.9999% are below 2^37, but 20 lie between 2^40 and 2^64. The RMI's root model is a least-squares line, and these few keys pull it almost flat, so nearly every key lands in one leaf. RadixSpline's table splits the whole key range by prefix, so nearly every key lands in one bucket. We ran an ablation: fb with and without the 20 keys, 3 trials each, back to back. Removing them makes the RMI 3.2× faster (733 to 228 ns) and RadixSpline 2.7× faster (599 to 218 ns). `std::lower_bound` and the PGM-index, which the outliers cannot affect, were 11 to 15% slower in the second run, so the true gains are, if anything, larger. Relative to `std::lower_bound`, the cleaned RadixSpline (4.3×) would beat the Eytzinger layout (2.8×), so fb is lost to 0.00001% of its keys. The PGM-index fits segments of bounded error wherever the keys lie, so it is the robust choice.
+**Hard data and outliers.** The learned lead depends on the data (Table 3). The keys of books and wiki follow smooth curves, and RadixSpline wins clearly. osm is hard to model: RadixSpline needs 144 MB to beat the tuned search, by only 1.16×. On fb two learned indexes fail. The RMI's average search window is 2^19 keys at five of its six sizes, and it is barely faster than `std::lower_bound` (705 vs 749 ns). RadixSpline does little better (547 ns). The cause is 20 keys out of 200M. Of fb's keys, 99.9999% are below 2^37, but 20 lie between 2^40 and 2^64. These few keys pull the RMI's least-squares root line almost flat, so nearly every key lands in one leaf, and they stretch RadixSpline's prefix table, so nearly every key lands in one bucket. In an ablation (fb with and without the 20 keys, 3 trials each, back to back), removing them makes the RMI 3.2× faster (733 to 228 ns) and RadixSpline 2.7× faster (599 to 218 ns). The indexes the outliers cannot affect ran 11 to 15% slower in the second run, so the true gains are larger. Relative to `std::lower_bound`, the cleaned RadixSpline (4.3×) would beat the Eytzinger layout (2.8×), so fb is lost to 0.00001% of its keys. The PGM-index fits segments of bounded error wherever the keys lie, so it is the robust choice. The failure belongs to our linear root, not to every RMI: in a cross-check with the original SOSD benchmark on the Intel laptop (every fourth key, 5 outliers kept, 30 runs), SOSD's tuned RMI is 4.0× faster than binary search on fb (232 vs 934 ns), at 403 MB.
 
-**The worst lookups.** Timed one at a time, the best PGM-index has a p99 of 711 to 1,132 ns, below the tuned search's on books and wiki and at most 18% above it elsewhere (Figure 1). The RMI's tail is much worse than its mean. On wiki its mean is close to RadixSpline's (126 vs 121 ns), but its p99 is 1,503 ns: 1.9× RadixSpline's, and worse than the B+tree's (1,072 ns). The RMI bounds its error only per leaf, so a few leaves with wide windows hold its slowest lookups. A system with a latency target should prefer an index that bounds the error of every segment.
+**The worst lookups.** Timed one at a time, the best PGM-index has a p99 of 711 to 1,132 ns, below the tuned search's on books and wiki and at most 18% above it elsewhere (Figure 1). The RMI's tail is much worse. On wiki its mean is close to RadixSpline's (126 vs 121 ns), but its p99 is 1,503 ns: 1.9× RadixSpline's, and worse than the B+tree's (1,072 ns). The RMI bounds its error only per leaf, so a few wide leaves hold its slowest lookups. A system with a latency target should prefer an index that bounds every segment's error.
 
-**Small data.** While the keys fit in cache, the learned index loses to a tuned search. On synthetic keys a branchless binary search or the Eytzinger layout beats the RMI by 1.1 to 3.6× up to 1M keys, and on lognormal keys up to 10M (Section 6 explains why).
+**Small data.** While synthetic keys fit in cache on the AMD laptop, a branchless binary search or the Eytzinger layout beats the RMI by 1.1 to 3.6× up to 1M keys, and on lognormal keys up to 10M (Section 6 explains why).
 
-**Changing data and other queries.** On the Apple laptop we ran ALEX, the updatable learned index, against the B+tree and two PGM-index variants on 10M-key samples (median of 3 trials):
+**Changing data and other queries.** On the Apple laptop we ran ALEX, the updatable learned index, against the B+tree and two PGM-index variants on 10M-key samples (median of 3 trials, spread at most 1.28):
 
 - **Hard data.** With no inserts, ALEX's lead over the B+tree falls from 6.2× on books to 1.9× on osm.
 - **Inserts.** At 90% inserts its lead falls to 1.9 to 2.5×, and on osm the two tie (5.7 vs 5.5 M operations/s). The dynamic PGM-index, a different learned design, is then the fastest on three of four datasets.
@@ -162,9 +157,9 @@ We read hardware counters around the lookup loop on the AMD laptop, under Linux 
 
 ![Figure 3](figures/objective5/fig5_2_rmi_speedup.png)
 
-**Figure 3.** RMI speedup over binary search on three laptops, synthetic keys, no retuning. Above 1, the learned index is faster.
+**Figure 3.** RMI speedup over binary search on three laptops (AC power, synthetic keys, median of 5 runs).
 
-**Transfer to other CPUs.** We ran the same RMI and binary search on three laptops without retuning (Figure 3). On all three, the RMI's lead grows once the keys exceed the cache. At 100M uniform keys it is 6.5× on the AMD, 9.4× on the Intel and 8.6× on the Apple M6. The Intel gains most because its slow main memory hurts binary search's chain of misses more than the RMI's few misses: from 10M keys on, its binary search is 2.9 to 3.2× slower than the AMD's, but its RMI only 1.6 to 2.4× slower. Transfer can also fail. On the M6, with lognormal keys that fit in cache, the RMI is 5% slower than binary search, while on both x86 laptops it is 1.4 to 2.1× faster. The same index and data can win or lose depending on the processor.
+**Transfer to other CPUs.** We ran the same code and sweep on three laptops, twice each on AC power (Figure 3). On all three, the RMI's lead grows once the keys exceed the cache. At 100M uniform keys it is 6.5× over binary search on the AMD, 7.6× on the Intel and 9.0× on the Apple M6, and 2.5×, 2.8× and 2.3× over the best tuned search. The Intel gains more than the AMD because main memory costs its binary search more: from 10M keys on, that is 1.7 to 1.8× slower than the AMD's, but its RMI only 1.1 to 1.5×. Transfer can also fail. On 100M lognormal keys the RMI beats the best tuned search by 2.3× on the Intel and 1.5× on the AMD, but only ties it on the M6 (1.04×). In cache on the M6, with the same keys, it is 4% slower than even plain binary search, while on both x86 laptops it is 1.4 to 1.9× faster. The power source matters too: our first Intel run, on battery, was 1.2 to 1.9× slower out of cache and overstated the Intel's lead (9.4× against 7.6×).
 
 ## 8 Cost and deployment
 
@@ -179,18 +174,18 @@ We read hardware counters around the lookup loop on the AMD laptop, under Linux 
 | osm | RadixSpline, 24 bits, error 8 | 0.035 | 0.070 | 0.351 |
 | wiki | RadixSpline, 22 bits, error 16 | 0.020 | 0.033 | 0.070 |
 
-Against the fastest B+tree, the best learned index repays its build after 0.03 to 0.28 lookups per key. On books that is about 8M lookups, under 2 s of lookup work. Against the Eytzinger layout it takes 0.07 to 0.35 lookups per key, and on fb never, because there the learned index is slower. ALEX on the Apple laptop needs 0.65 lookups per key on books, 2.3 on osm, and 18.9 on osm with 90% inserts, where it saves only 7 ns per operation.
+Against the fastest B+tree, the best learned index repays its build after 0.03 to 0.28 lookups per key. Against the Eytzinger layout it takes 0.07 to 0.35 lookups per key, and on fb never. ALEX on the Apple laptop needs 0.65 lookups per key on books, 2.3 on osm, and 18.9 on osm with 90% inserts, where it saves only 7 ns per operation.
 
-**Where it would run.** A learned index fits sorted data that is written once and read many times. Examples are the immutable sorted files of a log-structured store, rebuilt at each compaction, and the read-only segments of a column store. It runs on every lookup, millions of times per second. The build runs once per file. N\* says that file needs only a few percent of a lookup per key, or about one lookup per key for ALEX on easy data, to repay it.
+**Where it would run.** A learned index fits sorted data that is written once and read many times. Examples are the immutable sorted files of a log-structured store, rebuilt at each compaction, and the read-only segments of a column store. The model runs on every lookup, and the build once per file. By N\*, that file repays it after a few percent of a lookup per key, or about one for ALEX on easy data.
 
-**What happens when it is wrong.** The model can be wrong, but the answer cannot. Each index stores its largest error at build time, and the last-mile search covers it. A bad prediction only widens the search: the worst case is a binary search over the error window, and with PGM-index (ε = 32) that window is 65 keys. The real risks are slowdowns. Hard data, outliers or new keys widen windows, and fixing that requires a rebuild. Inserts that do not match the model cost time (Section 7). Small or in-cache data is better served by a branchless binary search. A system should therefore keep a non-learned search as its fallback and rebuild the model when the data changes.
+**What happens when it is wrong.** The model can be wrong, but the answer cannot. Each index stores its largest error at build time, and the last-mile search covers it. A bad prediction only widens the search: the worst case is a binary search over the error window, and with PGM-index (ε = 32) that window is 65 keys. The real risks are slowdowns. Hard data, outliers or new keys widen windows, and fixing that requires a rebuild. A system should therefore keep a non-learned search as its fallback and rebuild the model when the data changes.
 
 ## 9 Related work, limitations and conclusion
 
 **Related work.**
 
 - Kraska et al. [1] introduced learned indexes and the RMI, with mean lookup times only (no tail latency or inserts). We rerun the RMI on 2026 laptops against tuned searches and an oracle, and add the p99.
-- SOSD [7] made the comparison repeatable on real datasets, with mean latency and multithreaded throughput on one Xeon Gold 6230 server. Its regression ranked cache misses first and gave branch misses a negative coefficient. We reuse its datasets and B+tree, add tuned searches, an oracle and three laptop CPUs, and find that in cache, branch misses explain the RMI's lead over `std::lower_bound`.
+- SOSD [7] made the comparison repeatable on real datasets, with mean latency and multithreaded throughput on one Xeon Gold 6230 server. Its regression ranked cache misses first and gave branch misses a negative coefficient. We reuse its datasets and B+tree, add tuned searches, an oracle and three laptop CPUs, and find that in cache, branch misses explain the RMI's lead.
 - The PGM-index [4] and RadixSpline [5] give learned indexes with bounded error and fast builds. We use the authors' code unchanged and add what their papers do not report: a sweep at equal memory against a tuned B+tree, and fb's 20 outlier keys, which break RadixSpline but not the PGM-index.
 - ALEX [6] makes a learned index updatable with gapped arrays. We test it where it should struggle, and a static PGM-index over a plain array scans 1,000 keys 1.7× faster.
 - Wongkham et al. [9] tested updatable learned indexes on ten real datasets under changing data and concurrency. We test one, single-threaded, but add tuned baselines and three CPUs, including ARM.
@@ -199,13 +194,12 @@ Against the fastest B+tree, the best learned index repays its build after 0.03 t
 
 **Limitations.**
 
-- **Run conditions.** The AMD runs had other applications open. In the SOSD run, another of our programs ran briefly in trial 2 (up to 1.9× slower on fb rows), and the laptop was on battery by the end. The median of 3 trials still differs from each undisturbed trial by a median of 0.5% (at most 8%). The fb ablation ran on battery and is compared only within itself. The Intel run was pinned but on battery, which can lower its clock, and its compiler is unknown. The Apple laptop cannot pin threads. So we draw conclusions only from gaps of about 1.5× or more, or from ratios within one run.
-- **One run per laptop** in the cross-CPU comparison, and counters on one CPU only, inside a VM.
-- **Timer limits.** The p99 values rely on a timer that ticks in 10 ns steps and costs 20 to 30 ns. They are reliable for lookups of hundreds of nanoseconds, not for in-cache lookups of a few tens.
-- **Scope.** Single-threaded lookups of existing keys. No hash table at 200M keys, no full B+tree over every key (it would not fit in memory beside the keys), and only random inserts in question 3.
-- **Sampled data.** The insert and scan experiments use 10M-key samples of books and osm.
+- **Run conditions.** The AMD runs had other applications open. In the SOSD run, another program ran briefly in trial 2 and the laptop was on battery by the end; the median of 3 trials differs from each undisturbed trial by at most 8%. The fb ablation ran on battery and is compared only within itself. The Intel runs are inside a Linux VM, where pinning fixes only a virtual CPU, and the Apple laptop cannot pin threads. So we draw conclusions only from gaps of about 1.5× or more, or from ratios within one run.
+- **Two runs per laptop** in the cross-CPU comparison (RMI speedups agree within 13%, one in-cache AMD row within 28%), and counters on one CPU only, inside a VM.
+- **Timer limits.** A 10 ns tick makes the p99 unreliable for in-cache lookups of a few tens of nanoseconds.
+- **Scope.** Single-threaded lookups of existing keys. A hash table appears only in the 50M cross-check (one size per index, no tuned search), where it is fastest on three of four datasets but takes 2.1 GB and answers only exact matches. No B+tree over every key (it would not fit in memory). Question 3 uses random inserts and 10M-key samples only.
 
-**Conclusion.** We reached rung 4: on large, read-mostly data the best learned index beats the best tuned search by 1.2 to 1.9× on three of four datasets and a B+tree of equal size by 1.5 to 3.5×, because each lookup waits for fewer DRAM accesses, and its build pays off within 0.03 to 0.28 lookups per key. The lead disappears on fb's 20 outlier keys, in cache, under heavy inserts or long scans, and for small data on the Apple M6. The next team should try root models that resist outliers, lookups that depend on the previous one, multithreaded throughput, and counters on the Intel and Apple laptops.
+**Conclusion.** We reached rung 4: on large, read-mostly data the best learned index beats the best tuned search by 1.2 to 1.9× on three of four datasets and a B+tree of equal size by 1.5 to 3.5×, because each lookup waits for fewer DRAM accesses, and its build pays off within 0.03 to 0.28 lookups per key. The lead disappears on fb's 20 outlier keys, in cache, under heavy inserts or long scans, and on lognormal keys on the Apple M6. The next team should try outlier-resistant roots at equal memory, dependent lookups, multithreaded throughput, and counters on the Intel and Apple laptops.
 
 ## References
 
@@ -237,8 +231,8 @@ Against the fastest B+tree, the best learned index repays its build after 0.03 t
 |---|---|
 | Tuan Khang Phan | Questions 1 and 2 on the SOSD datasets (`wp12`), the tuned baselines and oracle, the hardware counter study (`wp3`), the AMD laptop runs, and assembly of the report, slides and repository. |
 | Riyon Praveen | Memory against speed (question 2): `report/objective2_memory.md` and `report/objective2_tables.py`, the check of Section 5 and Table 4 against the raw results, Section 9 (related work, conclusion), the abstract, Appendices A and C, and a run of `reproduce.sh`. |
-| Vishakha Tiwari | The Intel laptop run for the cross-CPU comparison (question 4). |
-| Sevara Badriddinova | Inserts, range scans and build time with ALEX (`wp4`), the SOSD and ALEX ports to Apple Silicon, the Apple laptop runs, and the first drafts of the report and slides. |
+| Vishakha Tiwari | The Intel laptop runs for the cross-CPU comparison (question 4), on battery and on AC power with the tuned baselines, and the cross-check with the original SOSD benchmark at 50M keys (`sosd-results-50M/`). |
+| Sevara Badriddinova | Inserts, range scans and build time with ALEX (`wp4`), the SOSD and ALEX ports to Apple Silicon, the Apple laptop runs (battery and AC power), and the first drafts of the report and slides. |
 
 ## B AI use disclosure
 
@@ -249,9 +243,9 @@ We used an AI coding assistant (Claude, by Anthropic) in this project. It helped
 | | Grader's question | Where it is answered |
 |---|---|---|
 | ☒ | The baseline is non-ML, tuned, and run at the same budget | Section 2; Table 3; Table 4 and Figure 2 (equal size budgets) |
-| ☒ | Every number reports its number of runs and a spread | Section 4; each table caption |
+| ☒ | Every number reports its number of runs and a spread | Section 4; captions of Tables 3 to 5 and Figure 3; Section 7 (ALEX); Section 9 (repeat runs) |
 | ☒ | At least one ablation or profile explains the result | Section 6 (counters; RMI size ablation); Section 7 (fb outlier ablation) |
-| ☒ | At least one test on data, workloads, or hardware the method never saw | Section 7 (three CPUs, inserts, range scans) |
+| ☒ | At least one test on data, workloads, or hardware the method never saw | Section 4 (held out); Section 7 (three CPUs, inserts, range scans) |
 | ☒ | Cost is reported: data, training, inference, money | Section 8 |
 | ☒ | One paragraph says where this would run and what happens when it is wrong | Section 8 |
 | ☒ | The README reproduces Table 3 with one command. Repository link: https://github.com/khangpt2k6/CIS4930 | `bash reproduce.sh` in the repository root |
@@ -259,4 +253,4 @@ We used an AI coding assistant (Claude, by Anthropic) in this project. It helped
 
 ## D Detailed write-ups
 
-Each question has a longer write-up with full tables in the repository: `report/objective1_lookup.md` (tuned baselines on synthetic keys), `wp12/README.md` (SOSD results), `report/objective2_memory.md` (memory against speed), `report/objective3_counters.md`, `report/objective4_limitations.md` and `report/objective5_hardware.md`.
+Each question has a longer write-up with full tables in the repository: `report/objective1_lookup.md` (tuned baselines on synthetic keys), `wp12/README.md` (SOSD results), `report/objective2_memory.md` (memory against speed), `report/objective3_counters.md`, `report/objective4_limitations.md`, `report/objective5_hardware.md` (three CPUs, tuned baselines per CPU, battery against AC power) and `sosd-results-50M/README.md` (the SOSD cross-check).

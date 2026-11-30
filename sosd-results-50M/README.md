@@ -50,3 +50,6 @@ Index sizes are in the CSV. In short, RMI is about 403 MB, the hash table 2.1 GB
 
 ## Reproduce
 Set up SOSD following its README (download.sh, then download_rmis.sh), build with -DCMAKE_BUILD_TYPE=Release, apply sosd-changes.patch, run scripts/prep50.sh to create the 50M data and RMIs, run scripts/run50b.sh, then scripts/summarize31.py. Needs about 8 GB of free RAM for the hash table runs.
+
+## Use in the final report
+The report uses this run as a cross-check of its main 200M results, which come from our own driver on the AMD laptop (`wp12/`). Section 7 cites the fb row: SOSD's tuned RMI is 4.0 times faster than binary search on fb (232 vs 934 ns), while our own two-stage linear RMI fails there. Section 9 cites the hash table. `scripts/fb_outliers_kept.py path/to/fb_200M_uint64` shows that the 50M subsample still holds 5 of fb's outlier keys above 2^40, so the tuned RMI was tested against them.

@@ -80,7 +80,7 @@ function build() {
     if (!para.length) return;
     const text = para.join(' ');
     const caption = /^\*\*(Table|Figure) \d/.test(text);
-    children.push(new Paragraph({ spacing: { before: caption ? 120 : 0, after: caption ? 60 : 120 }, keepNext: caption && text.startsWith('**Table'),
+    children.push(new Paragraph({ spacing: { before: caption ? 120 : 0, after: caption ? 60 : 120 }, keepNext: caption && text.startsWith('**Table'), keepLines: caption, // a caption never splits across pages
       alignment: AlignmentType.JUSTIFIED, children: inline(text, { size: caption ? 20 : BODY }) }));
     para = [];
   };
