@@ -35,12 +35,14 @@ Each row is 2M random lookups of existing keys, 1 warm-up run, then the median, 
 
 ```bash
 python compare_cpus.py ../report/figures/objective5 \
-  "AMD Ryzen AI 7 350 (x86)|#c0392b|16777216|results/ryzen_ai7_350_x86.csv" \
-  "Intel Core i7-1355U (x86)|#7d3c98|12582912|results/intel_i7_1355u_x86.csv" \
-  "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm.csv"
+  "AMD Ryzen AI 7 350 (x86)|#c0392b|16777216|results/ryzen_ai7_350_x86.csv|results/ryzen_ai7_350_x86_baselines.csv" \
+  "Intel Core i7-1355U (x86)|#7d3c98|12582912|results/intel_i7_1355u_x86_ac.csv|results/intel_i7_1355u_x86_ac_baselines.csv|results/intel_i7_1355u_x86.csv" \
+  "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm_ac.csv|results/apple_m6_arm_ac_baselines.csv|results/apple_m6_arm.csv"
 ```
 
-Each argument is `label|color|last-level-cache bytes|csv`; add one per CPU. Writes `wp5_summary.csv` and the two WP5 figures.
+Each argument is `label|color|last-level-cache bytes|csv[|second csv[|battery csv]]`; add one per CPU. The first CSV is the laptop's main run. Writes `wp5_summary.csv` and the two WP5 figures. With a second (`--baselines`) run it also writes `wp5_tuned.csv` (the RMI against the best tuned search on each CPU, and how well the two runs agree), and with an earlier battery run `wp5_power.csv` (battery against AC power).
+
+The Intel and Apple laptops were first run on battery (Nov 25: `intel_i7_1355u_x86.csv`, `apple_m6_arm.csv`) and rerun on AC power on Nov 29 (`*_ac.csv`, `*_ac_baselines.csv`, `*_ac_machine.txt`). The AC runs are the ones the report uses; `report/objective5_hardware.md` compares the two.
 
 ## Tuned baselines and an oracle (Objective 1)
 

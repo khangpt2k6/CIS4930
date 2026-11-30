@@ -1,0 +1,31 @@
+cpu,dataset,n,std_ns,best_non_ml,best_non_ml_ns,best_rmi_ns,rmi_vs_std,rmi_vs_best_non_ml,rmi_vs_std_main_run,repeat_ratio
+AMD Ryzen AI 7 350 (x86),lognormal,100000,130.28,binary_search_branchless,26.09,93.29,1.397,0.28,1.423,0.981
+AMD Ryzen AI 7 350 (x86),lognormal,1000000,202.27,eytzinger,54.26,120.38,1.68,0.451,1.772,0.948
+AMD Ryzen AI 7 350 (x86),lognormal,10000000,400.76,eytzinger,130.6,147.04,2.726,0.888,2.628,1.037
+AMD Ryzen AI 7 350 (x86),lognormal,49500000,558.51,eytzinger,210.58,158.5,3.524,1.329,3.434,1.026
+AMD Ryzen AI 7 350 (x86),lognormal,98100000,632.62,eytzinger,237.47,161.18,3.925,1.473,3.905,1.005
+AMD Ryzen AI 7 350 (x86),uniform,100000,96.64,binary_search_branchless,29.36,41.2,2.346,0.713,3.261,0.719
+AMD Ryzen AI 7 350 (x86),uniform,1000000,211.34,eytzinger,51.2,58.2,3.631,0.88,3.783,0.96
+AMD Ryzen AI 7 350 (x86),uniform,10000000,426.9,eytzinger,133.71,71.4,5.979,1.873,5.684,1.052
+AMD Ryzen AI 7 350 (x86),uniform,50000000,577.22,eytzinger,234.67,97.45,5.923,2.408,6.352,0.932
+AMD Ryzen AI 7 350 (x86),uniform,100000000,655.78,interpolation,251.97,102.57,6.393,2.457,6.477,0.987
+Intel Core i7-1355U (x86),lognormal,100000,107.74,binary_search_branchless,27.47,73.31,1.47,0.375,1.426,1.031
+Intel Core i7-1355U (x86),lognormal,1000000,177.87,eytzinger,47.3,90.84,1.958,0.521,1.945,1.007
+Intel Core i7-1355U (x86),lognormal,10000000,565.28,eytzinger,152.81,157.44,3.59,0.971,3.61,0.994
+Intel Core i7-1355U (x86),lognormal,49500000,791.6,eytzinger,252.98,168.38,4.701,1.502,5.21,0.902
+Intel Core i7-1355U (x86),lognormal,98100000,971.56,eytzinger,396.6,176.07,5.518,2.253,5.299,1.041
+Intel Core i7-1355U (x86),uniform,100000,106.51,binary_search_branchless,26.55,33.08,3.22,0.803,3.372,0.955
+Intel Core i7-1355U (x86),uniform,1000000,185.33,eytzinger,51.39,41.74,4.44,1.231,4.448,0.998
+Intel Core i7-1355U (x86),uniform,10000000,591.57,eytzinger,150.71,80.58,7.341,1.87,7.831,0.938
+Intel Core i7-1355U (x86),uniform,50000000,826.05,eytzinger,269.48,95.31,8.667,2.827,7.646,1.134
+Intel Core i7-1355U (x86),uniform,100000000,977.03,interpolation,337.46,121.76,8.024,2.772,7.58,1.059
+Apple M6 (ARM),lognormal,100000,24.16,binary_search_branchless,9.15,25.25,0.957,0.362,0.958,0.999
+Apple M6 (ARM),lognormal,1000000,31.22,eytzinger,14.0,32.35,0.965,0.433,0.963,1.002
+Apple M6 (ARM),lognormal,10000000,93.74,eytzinger,43.2,52.43,1.788,0.824,1.828,0.978
+Apple M6 (ARM),lognormal,49500000,208.51,eytzinger,66.46,68.51,3.043,0.97,3.031,1.004
+Apple M6 (ARM),lognormal,98100000,280.0,eytzinger,75.27,72.63,3.855,1.036,3.774,1.021
+Apple M6 (ARM),uniform,100000,24.13,binary_search_branchless,9.28,9.42,2.562,0.985,2.58,0.993
+Apple M6 (ARM),uniform,1000000,30.61,eytzinger,13.61,10.33,2.963,1.318,2.919,1.015
+Apple M6 (ARM),uniform,10000000,94.69,eytzinger,40.61,19.65,4.819,2.067,4.955,0.973
+Apple M6 (ARM),uniform,50000000,209.1,eytzinger,65.98,29.4,7.112,2.244,7.16,0.993
+Apple M6 (ARM),uniform,100000000,273.04,eytzinger,73.7,32.02,8.527,2.302,9.014,0.946

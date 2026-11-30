@@ -43,11 +43,11 @@ echo "== Hardware counters"
 echo "== Inserts, range scans and build time"
 "$PY" wp4/scripts/summarize_wp4.py wp4/runs/20261125-111310-m6
 
-echo "== Three CPUs"
+echo "== Three CPUs (AC power; second runs with tuned baselines; earlier battery runs)"
 (cd learned-index-bench && "$PY" compare_cpus.py ../report/figures/objective5 \
-  "AMD Ryzen AI 7 350 (x86)|#c0392b|16777216|results/ryzen_ai7_350_x86.csv" \
-  "Intel Core i7-1355U (x86)|#7d3c98|12582912|results/intel_i7_1355u_x86.csv" \
-  "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm.csv")
+  "AMD Ryzen AI 7 350 (x86)|#c0392b|16777216|results/ryzen_ai7_350_x86.csv|results/ryzen_ai7_350_x86_baselines.csv" \
+  "Intel Core i7-1355U (x86)|#7d3c98|12582912|results/intel_i7_1355u_x86_ac.csv|results/intel_i7_1355u_x86_ac_baselines.csv|results/intel_i7_1355u_x86.csv" \
+  "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm_ac.csv|results/apple_m6_arm_ac_baselines.csv|results/apple_m6_arm.csv")
 
 echo "== Report"
 "$PY" report/build_final_report.py
