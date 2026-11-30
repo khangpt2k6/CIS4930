@@ -123,14 +123,6 @@ const WP4 = { // M ops/s at 0, 10, 50, 90% inserts
   build: { books: [17.77, 51.46, 71.57, 781.34], osm: [18.67, 103.54, 128.98, 1418.63] }, // B+tree, PGM, DynPGM, ALEX (ms, 10M keys)
 };
 const SIZES = ['100K', '1M', '10M', '50M', '100M'];
-const WP5 = { // ns per lookup: [binary search], [best RMI]
-  ryzen: { uni: { bs: [103.41, 158.61, 320.13, 458.77, 525.48], rmi: [31.71, 41.93, 56.32, 72.22, 81.13] },
-           logn: { bs: [99.9, 155.97, 314.45, 449.13, 514.78], rmi: [70.2, 88.03, 119.66, 130.8, 131.81] } },
-  m6: { uni: { bs: [25.46, 37.37, 134.88, 254.76, 290.81], rmi: [10.09, 10.73, 23.82, 31.99, 33.91] },
-        logn: { bs: [24.71, 30.85, 97.2, 218.71, 303.76], rmi: [26.05, 32.31, 52.33, 71.55, 75.27] } },
-  intel: { uni: { bs: [119.2, 214.95, 1019.51, 1363.1, 1691.75], rmi: [39.76, 48.81, 108.01, 175.26, 180.51] },
-           logn: { bs: [121.1, 232.08, 955.3, 1283.19, 1642.4], rmi: [86.89, 110.6, 193.59, 253.31, 278.94] } },
-};
 const INTEL = '8E6BBF';
 const ratio = (a, b) => a.map((v, i) => +(v / b[i]).toFixed(2));
 
@@ -142,6 +134,19 @@ const readCsv = (p) => {
   return lines.map(l => { const c = l.split(','); return Object.fromEntries(H.map((k, i) => [k, c[i] !== '' && !isNaN(+c[i]) ? +c[i] : c[i]])); });
 };
 const SOSD_ROWS = readCsv('../../report/figures/objective1/wp12_summary.csv');
+// Three-CPU results (question 4) come from the CSVs that learned-index-bench/compare_cpus.py writes.
+const WP5_ROWS = readCsv('../../report/figures/objective5/wp5_summary.csv');
+const WP5_TUNED = readCsv('../../report/figures/objective5/wp5_tuned.csv');
+const WP5_POWER = readCsv('../../report/figures/objective5/wp5_power.csv');
+const CPU_KEY = { ryzen: 'AMD Ryzen AI 7 350 (x86)', intel: 'Intel Core i7-1355U (x86)', m6: 'Apple M6 (ARM)' };
+const DS5 = { uni: 'uniform', logn: 'lognormal' };
+const col5 = (rows, cpu, d, field) => rows.filter(r => r.cpu === CPU_KEY[cpu] && r.dataset === DS5[d]).sort((a, b) => a.n - b.n).map(r => r[field]);
+const WP5 = Object.fromEntries(Object.keys(CPU_KEY).map(c => [c, Object.fromEntries(Object.keys(DS5).map(d => // ns per lookup and ratios, 100K to 100M keys
+  [d, { bs: col5(WP5_ROWS, c, d, 'binary_search_ns'), rmi: col5(WP5_ROWS, c, d, 'best_rmi_ns'),
+        tuned: col5(WP5_TUNED, c, d, 'rmi_vs_best_non_ml'), second: col5(WP5_TUNED, c, d, 'rmi_vs_std') }]))]));
+const span = (vals, d = 1) => { const lo = Math.min(...vals).toFixed(d), hi = Math.max(...vals).toFixed(d); return (lo === hi ? lo : lo + ' to ' + hi) + '×'; };
+// The original SOSD benchmark on the Intel laptop at 50M keys (cross-check of the fb outlier result).
+const SOSD50 = readCsv('../../sosd-results-50M/results/obj1_50M_r31/summary_r31.csv');
 const SOSD_DS = [['books_200M_uint64', 'books'], ['fb_200M_uint64', 'fb'], ['osm_cellids_200M_uint64', 'osm'], ['wiki_ts_200M_uint64', 'wiki']];
 const LEARNED_IDX = ['rmi', 'pgm', 'radixspline'];
 const NONLEARNED_IDX = ['binary_search', 'binary_search_branchless', 'interpolation', 'eytzinger', 'btree'];
@@ -249,7 +254,7 @@ async function build() {
   // ================= 5. Setup
   { const s = content('Introduction', 'SETUP', 'Three laptops, nine indexes, real and synthetic keys');
     const cols = [
-      ['laptop', 'Machines', [['AMD Ryzen AI 7 350', 'x86-64, 16 MB L3, Windows; Linux VM for counters'], ['Intel Core i7-1355U', 'x86-64, 12 MB L3, Objective 5'], ['Apple M6', 'ARM64, 16 GB, macOS, Apple clang 17']]],
+      ['laptop', 'Machines', [['AMD Ryzen AI 7 350', 'x86-64, 16 MB L3, Windows; Linux VM for counters'], ['Intel Core i7-1355U', 'x86-64, 12 MB L3, Linux VM; SOSD cross-check'], ['Apple M6', 'ARM64, 16 GB, macOS, Apple clang 17']]],
       ['layers', 'Indexes', [['Learned', 'RMI, PGM-index, RadixSpline, ALEX'], ['Traditional, tuned', 'B+tree, binary search with and without branches, Eytzinger layout, interpolation search, oracle']]],
       ['db', 'Data', [['SOSD real data [2]', 'books, fb, osm, wiki (200M keys)'], ['Synthetic', 'uniform and lognormal, 100K to 100M keys, fixed seeds']]],
     ];
@@ -271,7 +276,7 @@ async function build() {
       T(s, t, { x: x + 0.45, y: 5.95, w: w - 0.5, h: 0.68, fontSize: 13, bold: true, color: WHITE, valign: 'middle' });
       return x + w;
     }, 0.9);
-    s.addNotes('Machines: see the report\'s Experimental Setup. Objective 3 ran in Ubuntu 24.04 under WSL2 on the Ryzen (g++ 13.3, perf_event_open). The SOSD ARM64 port builds RadixSpline, PGM-index, STX B+tree, RobinHash and binary search; RMI, ALEX and others need x86-only code. ALEX was patched for ARM64 (42/42 unit tests pass). The Intel i7-1355U results (pushed Nov 25) are in the Objective 5 slides; that run was on Windows 11, 16 GB, pinned to core 0, on battery (compiler not recorded). References: [2] Marcus et al., PVLDB 14(1) 2020; [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020; [4] Kipf et al., aiDM 2020; [5] Ding et al., SIGMOD 2020.'); }
+    s.addNotes('Machines: see the report\'s Experimental Setup. Objective 3 ran in Ubuntu 24.04 under WSL2 on the Ryzen (g++ 13.3, perf_event_open). The SOSD ARM64 port builds RadixSpline, PGM-index, STX B+tree, RobinHash and binary search; RMI, ALEX and others need x86-only code. ALEX was patched for ARM64 (42/42 unit tests pass). The Intel i7-1355U and Apple M6 results in the Objective 5 slides are the AC-power reruns of Nov 29 (Intel: Ubuntu 26.04 under WSL2, g++ 15.2, pinned to one virtual CPU; M6: macOS 27.2.1, Apple clang 17, unpinned). The first runs of both, on Nov 25, were on battery; the tuned-baseline slide of Q4 compares the two. References: [2] Marcus et al., PVLDB 14(1) 2020; [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020; [4] Kipf et al., aiDM 2020; [5] Ding et al., SIGMOD 2020.'); }
 
   // ================= Q1: Is it better?
   const S1 = 'Q1: Is it better?';
@@ -442,6 +447,31 @@ async function build() {
       'fb keys: 99.9999% are below 2^37, but 20 lie between 2^40 and 2^64 (8 above 2^60; the key 2^64-1 is dropped for every index). A least-squares root model is pulled flat by them, so almost every key lands in one leaf: average window 2^' + rmiFb.log2err.toFixed(1) + ' keys. ' +
       'p99 ns (Eytzinger / PGM / RadixSpline / RMI): ' + SOSD_DS.map(([ds, lab]) => lab + ' ' + P.map(([i]) => bestOf(ds, [i]).p99_ns.toFixed(0)).join(' / ')).join('; ') +
       '. p99 = median of 3 trials of the 99th percentile of 500K lookups each timed alone (rdtsc, 20 to 30 ns timer cost subtracted, 10 ns resolution).'); }
+  { // cross-check of the fb outlier result with the original SOSD benchmark and its tuned RMI (Intel laptop, 50M keys)
+    const DS50 = [['books', 'books'], ['fb', 'fb'], ['osm_cellids', 'osm'], ['wiki_ts', 'wiki']];
+    const P50 = [['Binary search', 'Binary search', COOL2], ['B+tree', 'B+tree', COOL], ['Hash table', 'Hash table', X86], ['PGM-index', 'PGM-index', AMBER], ['RadixSpline', 'RadixSpline', '9C3D1E'], ['RMI', 'RMI, tuned', HOT]];
+    const v50 = (ds, idx, f = 'mean_ns') => SOSD50.find(r => r.dataset === ds && r.index === idx)[f];
+    const hashWins = DS50.filter(([ds]) => P50.every(([i]) => v50(ds, 'Hash table') <= v50(ds, i))).length;
+    const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Cross-check: a tuned RMI survives the outliers, at a price',
+      'Mean lookup latency (ns): the original SOSD benchmark on the Intel laptop, 50M keys (every fourth key of each dataset)');
+    s.addChart(pres.charts.BAR, P50.map(([i, name]) => ({ name, labels: DS50.map(d => d[1]), values: DS50.map(([ds]) => Math.round(v50(ds, i))) })),
+      axis({ x: 0.55, y: 2.0, w: 9.0, h: 3.75, barDir: 'col', chartColors: P50.map(p => p[2]), barGapWidthPct: 45, valAxisMinVal: 0, valAxisMaxVal: 1200,
+        valAxisMajorUnit: 200, showValue: true, dataLabelPosition: 'outEnd', dataLabelFormatCode: '#,##0', dataLabelFontSize: 8.5, catAxisLabelFontSize: 14 }));
+    P50.forEach(([, name, c], i) => chip(s, 0.6 + i * 1.5, 5.85, c, name));
+    T(s, 'Our RMI has a linear root, which the outlier keys pull flat. SOSD tunes its RMI for each dataset, and it stays fast on fb. So the failure belongs to our simple model, not to every RMI.',
+      { x: 0.6, y: 6.15, w: 9.0, h: 0.5, fontSize: 12.5 });
+    card(s, 9.85, 2.0, 2.88, 4.6, COOLSOFT);
+    stat(s, 10.1, 2.15, 2.5, (v50('fb', 'Binary search') / v50('fb', 'RMI')).toFixed(1) + '×', `SOSD's tuned RMI over binary search on fb (${v50('fb', 'RMI').toFixed(0)} vs ${v50('fb', 'Binary search').toFixed(0)} ns), with 5 outlier keys in the data`);
+    stat(s, 10.1, 3.6, 2.5, v50('fb', 'RMI', 'index_MB').toFixed(0) + ' MB', `size of that RMI, as large as the keys; our best index on fb is a ${fmtBytes(bestOf('fb_200M_uint64', LEARNED_IDX).bytes)} PGM-index`, COOL);
+    stat(s, 10.1, 5.05, 2.5, (v50('fb', 'Hash table', 'index_MB') / 1024).toFixed(1) + ' GB', `hash table: fastest on ${hashWins} of 4 datasets, but exact matches only`, COOL);
+    source(s, 'SOSD (learnedsystems/SOSD) on the Intel Core i7-1355U under WSL2: 1M lookups, 30 runs per bar, one size per index, no tuned non-learned search.');
+    s.addNotes('Source: sosd-results-50M/results/obj1_50M_r31/summary_r31.csv and sosd-results-50M/README.md (run by Vishakha Tiwari). Mean ns over 30 runs after one warm-up run (binary search / B+tree / hash table / PGM-index / RadixSpline / RMI): ' +
+      DS50.map(([ds, lab]) => lab + ' ' + P50.map(([i]) => v50(ds, i).toFixed(0)).join(' / ')).join('; ') +
+      '. Standard deviation over the 30 runs: fb RMI ' + v50('fb', 'RMI', 'std_ns').toFixed(0) + ' ns, fb binary search ' + v50('fb', 'Binary search', 'std_ns').toFixed(0) + ' ns. ' +
+      'The 50M files hold every fourth key of the 200M files; sosd-results-50M/scripts/fb_outliers_kept.py shows that 5 of fb\'s 21 keys above 2^40 remain, so the tuned RMI was tested against outliers. ' +
+      'Limits: this run has one size per index, so memory is not equal (RMI 403 MB, RadixSpline 354 to 885 MB, PGM-index 0.75 to 10 MB), it has no Eytzinger layout or branchless search, and it reports means only. It supports rankings and the fb result, not the size of a lead. ' +
+      'It differs from our 200M run in CPU (Intel, not AMD), operating system (WSL2), framework, RMI and key count at once, so we compare ratios, not times.'); }
+
   const SRC4 ='Apple M6, -O3, 1 thread, median of 3 trials, AC power. books and osm from SOSD: 10M distinct keys sampled from 800M. All indexes returned identical checksums.';
   { const s = content(S3, 'Q3  ·  WHERE DOES IT FAIL?', 'Hard-to-model keys and inserts erase ALEX\'s lead',
       'Bulk-load half the keys, then 2M operations mixing lookups and inserts: throughput in million operations per second');
@@ -495,27 +525,36 @@ async function build() {
   // ================= Q4: Does it transfer?
   const S4 = 'Q4: Does it transfer?';
   divider(S4, '04', 'Does it transfer?', 'Objective 5: the same benchmark on x86 and ARM laptops, from in-cache to main-memory sizes', [3]);
-  const SRC5 = 'learned-index-bench: 2M random lookups of existing keys, median of 5 runs after a warm-up; RMI = fastest of 4 leaf counts. Ryzen and Intel pinned; M6 unpinned; Intel and M6 on battery.';
+  const SRC5 = 'learned-index-bench: 2M random lookups of existing keys, median of 5 runs after a warm-up; RMI = fastest of 4 leaf counts. All three on AC power; Ryzen and Intel pinned (Intel inside a Linux VM); M6 unpinned.';
   const CPUS = [['ryzen', 'AMD Ryzen AI 7 350 (x86)', X86], ['intel', 'Intel Core i7-1355U (x86)', INTEL], ['m6', 'Apple M6 (ARM)', ARM]];
   const cpuChips = (s, y) => CPUS.forEach(([, label, color], i) => chip(s, 0.6 + i * 2.95, y, color, label));
+  const over = (a, b, d, key, idx) => idx.map(i => WP5[a][d][key][i] / WP5[b][d][key][i]); // CPU a over CPU b at the given sizes
+  const both = (f) => f('uni').concat(f('logn'));
+  const sp5 = (c, d) => ratio(WP5[c][d].bs, WP5[c][d].rmi);
+  const f1 = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Slow main memory hurts binary search more than the RMI',
       'Lookup latency (ns, log scale) on three laptops, uniform keys. 100K and 1M keys fit in cache; 10M and up do not.');
     const lat = (x, title, key) => {
       T(s, title, { x, y: 2.0, w: 4.3, h: 0.32, fontSize: 14, bold: true, color: INK });
       s.addChart(pres.charts.LINE, CPUS.map(([c, label]) => ({ name: label, labels: SIZES, values: WP5[c].uni[key] })),
         axis({ x: x - 0.05, y: 2.35, w: 4.45, h: 3.5, chartColors: CPUS.map(c => c[2]), lineSize: 3, lineDataSymbol: 'circle', lineDataSymbolSize: 8,
-          valAxisLogScaleBase: 10, valAxisMinVal: 10, valAxisMaxVal: 10000, valAxisLabelFormatCode: '#,##0' }));
+          valAxisLogScaleBase: 10, valAxisMinVal: 1, valAxisMaxVal: 10000, valAxisLabelFormatCode: '#,##0' }));
     };
     lat(0.6, 'Binary search (std::lower_bound)', 'bs');
     lat(5.15, 'RMI, best of 4 sizes', 'rmi');
     cpuChips(s, 5.95);
     T(s, 'Past the cache, main memory sets the pace; on the Intel it costs binary search the most.', { x: 0.6, y: 6.25, w: 9.0, h: 0.42, fontSize: 13.5 });
     card(s, 9.85, 2.0, 2.88, 4.6, COOLSOFT);
-    stat(s, 10.1, 2.15, 2.5, '4.0 to 5.1×', 'M6 over Ryzen for binary search, up to 1M keys (in cache)', COOL);
-    stat(s, 10.1, 3.6, 2.5, '3.2×', 'Intel slower than Ryzen for binary search at 100M keys', COOL);
-    stat(s, 10.1, 5.05, 2.5, '2.1 to 2.2×', 'Intel slower than Ryzen for the RMI at 100M keys');
+    stat(s, 10.1, 2.15, 2.5, span(both(d => over('ryzen', 'm6', d, 'bs', [0, 1]))), 'M6 over Ryzen for binary search, up to 1M keys (in cache)', COOL);
+    stat(s, 10.1, 3.6, 2.5, span(both(d => over('intel', 'ryzen', d, 'bs', [2, 3, 4]))), 'Intel slower than Ryzen for binary search, from 10M keys', COOL);
+    stat(s, 10.1, 5.05, 2.5, span(both(d => over('intel', 'ryzen', d, 'rmi', [2, 3, 4]))), 'Intel slower than Ryzen for the RMI, from 10M keys');
     source(s, SRC5);
-    s.addNotes('Source: report/figures/objective5/wp5_summary.csv (from learned-index-bench/compare_cpus.py with three CPUs). Uniform binary search ns Ryzen/Intel/M6: 100K 103.4/119.2/25.5, 1M 158.6/215.0/37.4, 10M 320.1/1,019.5/134.9, 100M 525.5/1,691.8/290.8. Best RMI: 100K 31.7/39.8/10.1, 100M 81.1/180.5/33.9. Lognormal behaves the same way: at 100M, Intel binary search 1,642 ns vs Ryzen 515 (3.2x); RMI 279 vs 132 (2.1x). M6 over Ryzen at 100M: binary search 1.7 to 1.8x, RMI 1.8 to 2.4x. Cache: Ryzen 16 MB L3, Intel 12 MB L3, M6 20 MB L2. Intel ran pinned to core 0 (most likely a P-core) on battery, which can lower its clock; Ryzen unpinned rerun was up to 1.59x slower, so ratios under about 1.5x are uncertain.'); }
+    s.addNotes('Source: report/figures/objective5/wp5_summary.csv (from learned-index-bench/compare_cpus.py with three CPUs, main runs). Uniform binary search ns Ryzen/Intel/M6: ' +
+      [0, 1, 2, 4].map(i => SIZES[i] + ' ' + ['ryzen', 'intel', 'm6'].map(c => f1(WP5[c].uni.bs[i])).join('/')).join(', ') + '. Best RMI: ' +
+      [0, 4].map(i => SIZES[i] + ' ' + ['ryzen', 'intel', 'm6'].map(c => f1(WP5[c].uni.rmi[i])).join('/')).join(', ') +
+      '. Lognormal behaves the same way: at 100M, Intel binary search ' + f1(WP5.intel.logn.bs[4]) + ' ns vs Ryzen ' + f1(WP5.ryzen.logn.bs[4]) + '; RMI ' + f1(WP5.intel.logn.rmi[4]) + ' vs ' + f1(WP5.ryzen.logn.rmi[4]) +
+      '. M6 over Ryzen at 100M: binary search ' + span(both(d => over('ryzen', 'm6', d, 'bs', [4]))) + ', RMI ' + span(both(d => over('ryzen', 'm6', d, 'rmi', [4]))) +
+      '. Cache: Ryzen 16 MB L3, Intel 12 MB L3, M6 20 MB L2. Intel and M6 are the AC-power reruns of Nov 29; the Intel rerun is inside WSL2, where pinning fixes only a virtual CPU. The Ryzen unpinned rerun was up to 1.59x slower, so ratios under about 1.5x are uncertain.'); }
 
   { const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'Learned wins grow with size; small wins depend on the CPU',
       'RMI speedup over binary search on each CPU. Above the grey line, the learned index is faster.');
@@ -531,11 +570,45 @@ async function build() {
     cpuChips(s, 5.95);
     T(s, 'On all three CPUs the speedup climbs past the cache. In cache, the M6\'s fast binary search wins.', { x: 0.6, y: 6.25, w: 9.0, h: 0.42, fontSize: 13.5 });
     card(s, 9.85, 2.0, 2.88, 4.6, HOTSOFT);
-    stat(s, 10.1, 2.15, 2.5, '9.4×', 'RMI over binary search at 100M uniform keys on the Intel (Ryzen 6.5×, M6 8.6×)');
-    stat(s, 10.1, 3.6, 2.5, '0.95×', 'RMI vs binary search on the M6, lognormal 100K and 1M: the RMI loses', COOL);
-    stat(s, 10.1, 5.05, 2.5, '1.4 to 2.1×', 'Same lognormal sizes on both x86 laptops: the RMI still wins');
+    stat(s, 10.1, 2.15, 2.5, sp5('m6', 'uni')[4].toFixed(1) + '×', `RMI over binary search at 100M uniform keys on the M6 (Intel ${sp5('intel', 'uni')[4].toFixed(1)}×, Ryzen ${sp5('ryzen', 'uni')[4].toFixed(1)}×)`);
+    stat(s, 10.1, 3.6, 2.5, span(sp5('m6', 'logn').slice(0, 2), 2), 'RMI vs binary search on the M6, lognormal 100K and 1M: the RMI loses', COOL);
+    stat(s, 10.1, 5.05, 2.5, span(sp5('ryzen', 'logn').slice(0, 2).concat(sp5('intel', 'logn').slice(0, 2))), 'Same lognormal sizes on both x86 laptops: the RMI still wins');
     source(s, SRC5);
-    s.addNotes('Speedup = binary search / best RMI, 100K to 100M keys. Uniform: Ryzen 3.3, 3.8, 5.7, 6.4, 6.5; Intel 3.0, 4.4, 9.4, 7.8, 9.4; M6 2.5, 3.5, 5.7, 8.0, 8.6. Lognormal: Ryzen 1.4, 1.8, 2.6, 3.4, 3.9; Intel 1.4, 2.1, 4.9, 5.1, 5.9; M6 0.95, 0.95, 1.9, 3.1, 4.0. M6 lognormal 100K: RMI 26.1 ns vs binary search 24.7 ns; 1M: 32.3 vs 30.9. On lognormal keys the last-mile search covers about 128 to 512 keys. The Intel gains most because its binary search slows 3.2x relative to the Ryzen in main memory while its RMI slows only about 2.2x.'); }
+    s.addNotes('Speedup = binary search / best RMI, 100K to 100M keys, main runs on AC power. ' +
+      [['uni', 'Uniform'], ['logn', 'Lognormal']].map(([d, name]) => name + ': ' + [['ryzen', 'Ryzen'], ['intel', 'Intel'], ['m6', 'M6']].map(([c, n]) => n + ' ' + sp5(c, d).map(v => v < 1 ? v.toFixed(2) : v.toFixed(1)).join(', ')).join('; ')).join('. ') +
+      '. M6 lognormal 100K: RMI ' + f1(WP5.m6.logn.rmi[0]) + ' ns vs binary search ' + f1(WP5.m6.logn.bs[0]) + ' ns; 1M: ' + f1(WP5.m6.logn.rmi[1]) + ' vs ' + f1(WP5.m6.logn.bs[1]) +
+      '. On lognormal keys the last-mile search covers about 128 to 512 keys. The Intel gains more than the Ryzen because from 10M keys its binary search is ' + span(both(d => over('intel', 'ryzen', d, 'bs', [2, 3, 4]))) +
+      ' slower than the Ryzen\'s while its RMI is only ' + span(both(d => over('intel', 'ryzen', d, 'rmi', [2, 3, 4]))) + ' slower. A second run of each laptop gives 100M uniform speedups of ' +
+      ['ryzen', 'intel', 'm6'].map(c => WP5[c].uni.second[4].toFixed(1)).join(', ') + ' (Ryzen, Intel, M6).'); }
+
+  { // RMI against the best tuned search on each CPU, and battery against AC power
+    const out = WP5_POWER.filter(r => r.cpu === CPU_KEY.intel && r.n >= 1e7);
+    const bat = out.map(r => r.bs_battery_over_ac).concat(out.map(r => r.rmi_battery_over_ac));
+    const pw = WP5_POWER.find(r => r.cpu === CPU_KEY.intel && r.dataset === 'uniform' && r.n >= 9e7);
+    const s = content(S4, 'Q4  ·  DOES IT TRANSFER?', 'The win over a tuned search transfers on uniform keys only',
+      'RMI speedup over the fastest tuned non-learned search on each CPU (second run of each laptop). Above the grey line, the RMI is faster.');
+    const tn = (x, title, d) => {
+      T(s, title, { x, y: 2.0, w: 4.3, h: 0.32, fontSize: 14, bold: true, color: INK });
+      s.addChart(pres.charts.LINE, CPUS.map(([c, label]) => ({ name: label, labels: SIZES, values: WP5[c][d].tuned }))
+        .concat([{ name: 'tie (1×)', labels: SIZES, values: [1, 1, 1, 1, 1] }]),
+        axis({ x: x - 0.05, y: 2.35, w: 4.45, h: 3.5, chartColors: CPUS.map(c => c[2]).concat(['B8C0CC']), lineSize: 3, lineDataSymbol: 'circle', lineDataSymbolSize: 8,
+          valAxisMinVal: 0, valAxisMaxVal: 3, valAxisMajorUnit: 0.5, valAxisLabelFormatCode: '0.0"×"', showValue: false }));
+    };
+    tn(0.6, 'uniform keys', 'uni');
+    tn(5.15, 'lognormal keys', 'logn');
+    cpuChips(s, 5.95);
+    T(s, 'At 100K keys the tuned search wins on every CPU, and on lognormal keys it wins up to 10M keys on all three.', { x: 0.6, y: 6.25, w: 9.0, h: 0.42, fontSize: 13.5 });
+    card(s, 9.85, 2.0, 2.88, 4.6, HOTSOFT);
+    stat(s, 10.1, 2.15, 2.5, span(['ryzen', 'intel', 'm6'].map(c => WP5[c].uni.tuned[4])), 'RMI over the best tuned search at 100M uniform keys, on all three CPUs');
+    stat(s, 10.1, 3.6, 2.5, WP5.m6.logn.tuned[4].toFixed(2) + '×', `the same at 100M lognormal keys on the M6: a tie (Intel ${WP5.intel.logn.tuned[4].toFixed(1)}×, Ryzen ${WP5.ryzen.logn.tuned[4].toFixed(1)}×)`, COOL);
+    stat(s, 10.1, 5.05, 2.5, span(bat), `slower on battery out of cache (Intel): its lead read ${pw.speedup_battery.toFixed(1)}×, not ${pw.speedup_ac.toFixed(1)}×`, COOL);
+    source(s, 'learned-index-bench --baselines on AC power: branchless binary search, Eytzinger layout and interpolation search, median of 5 runs. Battery runs: Nov 25 (Intel then on native Windows).');
+    s.addNotes('Sources: report/figures/objective5/wp5_tuned.csv and wp5_power.csv (learned-index-bench/compare_cpus.py), and report/objective5_hardware.md Sections 5.4 and 5.5. RMI over the best tuned search, 100K to 100M keys. ' +
+      [['uni', 'Uniform'], ['logn', 'Lognormal']].map(([d, name]) => name + ': ' + [['ryzen', 'Ryzen'], ['intel', 'Intel'], ['m6', 'M6']].map(([c, n]) => n + ' ' + WP5[c][d].tuned.map(v => v.toFixed(2)).join(', ')).join('; ')).join('. ') +
+      '. The best tuned search is the branchless binary search at 100K keys and the Eytzinger layout from 1M keys on every laptop; at 100M uniform keys interpolation search passes it on the two x86 laptops. ' +
+      'Battery against AC: from 10M keys the Intel battery run was ' + span(bat, 2) + ' slower (binary search more than the RMI), so its RMI speedup at 100M uniform keys read ' + pw.speedup_battery.toFixed(1) + 'x instead of ' + pw.speedup_ac.toFixed(1) +
+      'x. Two things changed on the Intel: the battery run was native Windows and the AC rerun is under WSL2. On the M6, where only the power source changed, the battery run was at most ' +
+      Math.max(...WP5_POWER.filter(r => r.cpu === CPU_KEY.m6).map(r => Math.max(r.bs_battery_over_ac, r.rmi_battery_over_ac))).toFixed(2) + 'x slower.'); }
   armSlide();
 
   // ================= Q5 + Q6: cost and deployment
@@ -594,16 +667,16 @@ async function build() {
     col(0.6, 'checkD', 'When they win', AMBER, [
       `Large, smooth real data: ${rng(wins.map(r => r.vsTuned), 1)} over the best tuned search, ${rng(sosd.map(r => r.budget))} over a B+tree at 10 MB.`,
       'Out of cache: 2 to 6 DRAM fills per lookup, against 8 to 10 for a B+tree. The build pays back within 0.3 lookups per key.',
-      'On all three CPUs the lead over binary search grows with data size: 6.5× (AMD), 9.4× (Intel), 8.6× (Apple) at 100M keys.']);
+      `On all three CPUs the lead over binary search grows with data size: ${['ryzen', 'intel', 'm6'].map((c, i) => ratio(WP5[c].uni.bs, WP5[c].uni.rmi)[4].toFixed(1) + '× (' + ['AMD', 'Intel', 'Apple'][i] + ')').join(', ')} at 100M keys.`]);
     col(6.77, 'xD', 'When they do not', COOL2, [
-      `Outliers: 20 keys of fb break the RMI and RadixSpline, and the best learned index loses to the tuned search (${loss.map(r => r.vsTuned.toFixed(2)).join(', ')}×).`,
-      'In cache: a tuned search beats the RMI by 1.1 to 3.6×; on the M6, even plain binary search does.',
+      `Outliers: 20 keys of fb break our RMI and RadixSpline, and the best learned index loses to the tuned search (${loss.map(r => r.vsTuned.toFixed(2)).join(', ')}×).`,
+      'In cache: a tuned search beats the RMI by 1.1 to 3.6×; on the M6, even plain binary search does, and lognormal keys only tie the tuned search at 100M.',
       'Heavy inserts, long scans and tight latency targets (the RMI p99 tail) favor simpler or error-bounded designs.']);
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 5.35, w: 12.13, h: 1.1, rectRadius: 0.12, fill: { color: NIGHT }, line: { color: FAINT, width: 1, dashType: 'dash' } });
     T(s, [{ text: 'Does the 2018 claim hold?  ', options: { bold: true, color: AMBER } },
           { text: `In direction, not in size. Against the best tuned search the learned lead is ${rng(wins.map(r => r.vsTuned), 1)}, not the ${rng(sosd.map(r => r.vsStd))} measured against std::lower_bound. Per byte of memory it is clear.`, options: { color: WHITE } }],
       { x: 0.9, y: 5.45, w: 11.6, h: 0.9, fontSize: 14, valign: 'middle' });
-    s.addNotes('Numbers: report Sections 5 to 8 (Tables 3, 4 and 6, from wp12_summary.csv), Section 6 (counters) and Section 7 (ALEX on the M6; three CPUs). Keep in sync with the Conclusion of the report.'); }
+    s.addNotes('Numbers: report Sections 5 to 8 (Tables 3, 4 and 6, from wp12_summary.csv), Section 6 (counters) and Section 7 (ALEX on the M6; three CPUs on AC power, from wp5_summary.csv and wp5_tuned.csv). Keep in sync with the Conclusion of the report.'); }
 
   { const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusion' });
     T(s, 'Questions?', { x: 0.6, y: 1.6, w: 12, h: 1.4, fontFace: HF, fontSize: 66, bold: true, color: WHITE, valign: 'bottom' });
