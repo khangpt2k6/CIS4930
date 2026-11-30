@@ -50,4 +50,4 @@ echo "== Three CPUs (AC power; second runs with tuned baselines; earlier battery
   "Apple M6 (ARM)|#257de0|20971520|results/apple_m6_arm_ac.csv|results/apple_m6_arm_ac_baselines.csv|results/apple_m6_arm.csv")
 
 echo "done: main results table above (report Table 3), summaries in report/figures/"
-echo "the report itself is built separately: bash report/paper/build.sh (needs pdflatex)"
+echo "the report and slides are built separately: python report/build_report.py, python slides/src/final_slides.py"

@@ -4,13 +4,13 @@ __pycache__/
 docs/superpowers/
 ~$*.pptx
 CIS4930_Project_Progress_Slide_v1*.pptx
+CIS4930_Final_Presentation_Template.pptx
+CIS4930_Final_Report_Template.docx
+CIS4930_Final_Project_Expectations.pptx
+~$*.docx
 *.wav
 Team01_Midterm.pdf
 *.mp4
 
-# scratch and LaTeX build leftovers
+# scratch
 tmp/
-report/paper/*.aux
-report/paper/*.log
-report/paper/*.out
-report/paper/main.pdf

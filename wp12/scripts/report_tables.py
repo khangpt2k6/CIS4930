@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Print the report's SOSD tables (Tables 3, 4 and 6) as Markdown from <run>/summary/wp12_summary.csv.
+"""Print the report's SOSD tables as Markdown from <run>/summary/wp12_summary.csv: Table 3 (main results, first
+block), the equal-memory comparison, and the break-even points of Table 6.
 
   python wp12/scripts/report_tables.py wp12/runs/<run>
 
@@ -44,7 +45,20 @@ def main():
             r[k] = float(r[k])
     best = lambda ds, idxs, lim=float("inf"): min((r for r in rows if r["dataset"] == ds and r["index"] in idxs
                                                    and r["bytes"] <= lim), key=lambda r: r["mean_ns"], default=None)
-    print("Table 3 (mean ns, median of trials)\n")
+    print("Report Table 3: main results (mean lookup latency in ns, 3 trials; medians as books / fb / osm / wiki)\n")
+    print("| Method | Median | Spread | Extra memory |")
+    print("|---|---|---|---|")
+    every = float("inf")
+    for name, idxs, lim in (("Default", ["binary_search"], every), ("Non-ML baseline", NONLEARNED, every),
+                            ("Oracle or upper bound", ["oracle"], every), ("Ours: best learned index", LEARNED, every),
+                            ("Non-ML baseline within 10 MB", NONLEARNED, 1e7), ("Ours within 10 MB", LEARNED, 1e7)):
+        rs = [best(ds, idxs, lim) for ds, _ in DS]
+        mem = [r["bytes"] for r in rs]
+        print("| %s (%s) | %s | %.2f to %.2f | %s |" % (
+            name, ", ".join(sorted({NAME[r["index"]] for r in rs})), " / ".join("%.0f" % r["mean_ns"] for r in rs),
+            min(r["mean_spread"] for r in rs), max(r["mean_spread"] for r in rs),
+            "none" if max(mem) == 0 else "%s to %s" % (size(min(mem)), size(max(mem)))))
+    print("\nThe same results by dataset (mean ns, median of trials)\n")
     print("| Dataset | `std::lower_bound` | Best tuned non-learned | Best learned (size) | Learned vs tuned | Learned vs `std::lower_bound` | Oracle |")
     print("|---|---:|---|---|---:|---:|---:|")
     for ds, lab in DS:
