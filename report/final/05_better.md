@@ -2,7 +2,7 @@
 
 **Against a tuned baseline.** Table 3 compares, on each SOSD dataset, the best setting of any learned index with the best tuned non-learned search. Figure 1 shows the best setting of every index.
 
-**Table 3. Main result: mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki). Spread (slowest over fastest trial): 1.01 to 1.23, and up to 1.86 on fb, where another program ran during trial 2 (Section 9).**
+**Table 3. Mean lookup latency in ns on 200M SOSD keys (AMD laptop, median of 3 trials). The best tuned non-learned search is the Eytzinger layout on every dataset; it needs a second copy of the keys (1.6 GB, 0.7 GB for wiki). Spread: 1.01 to 1.23, and up to 1.86 on fb, where another program ran during trial 2.**
 
 | Dataset | `std::lower_bound` | Best tuned non-learned | Best learned (size) | Learned vs tuned | Learned vs `std::lower_bound` | Oracle |
 |---|---:|---|---|---:|---:|---:|
@@ -14,7 +14,7 @@
 - Against `std::lower_bound`, the usual bar, the best learned index is 2.3 to 5.4× faster.
 - Against the best tuned search, the gain is much smaller: 1.6× on books and 1.9× on wiki, but only 1.16× on osm, where RadixSpline needs 144 MB to get there. On fb the learned index loses (0.83×).
 - The best learned index is still 10 to 26× slower than the oracle, so better models have room to gain.
-- On synthetic keys the picture is the same. At 100M keys the RMI's lead falls from 6.4× over `std::lower_bound` to 2.5× over the best tuned search (uniform keys), and from 3.9× to 1.5× (lognormal keys).
+- On synthetic keys the picture is the same: at 100M keys the RMI's lead falls from 6.4× to 2.5× against the best tuned search (uniform), and from 3.9× to 1.5× (lognormal).
 
 ![Figure 1](figures/objective1/fig1_2_sosd_mean_p99.png)
 

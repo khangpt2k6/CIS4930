@@ -26,7 +26,8 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 
 - Against a tuned baseline the learned lead is 1.2 to 1.9×, not the 2.3 to 5.4× measured against `std::lower_bound`; on fb the learned index loses. With at most 10 MB of index it beats a B+tree by 1.5 to 3.5×.
 - Hardware counters: out of cache a learned lookup waits for 2 to 6 DRAM fills, against 8 to 10 for a B+tree; in cache its lead over `std::lower_bound` is a lead in branch misses (`report/objective3_counters.md`).
-- It fails on outliers (20 keys of fb break the RMI and RadixSpline), in cache, under heavy inserts and long range scans (`report/objective4_limitations.md`), and its small-data wins depend on the CPU (`report/objective5_hardware.md`).
+- It fails on outliers (20 keys of fb break the RMI and RadixSpline), in cache, under heavy inserts and long range scans (`report/objective4_limitations.md`).
+- On three laptop CPUs (AC power, two runs each) the RMI's lead over binary search grows with data size: 6.5× (AMD), 7.6× (Intel) and 9.0× (Apple M6) at 100M uniform keys, and 2.3 to 2.8× over the best tuned search. On lognormal keys the M6 only ties the best tuned search, and a battery run made the Intel 1.2 to 1.9× slower out of cache (`report/objective5_hardware.md`).
 - Builds repay their cost after 0.03 to 0.28 lookups per key against a B+tree.
 
 ## Deliverables
@@ -42,10 +43,11 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 | Folder | Question | What it holds |
 |---|---|---|
 | `wp12/` | 1, 2 | every index and baseline on the four SOSD datasets: mean, p50, p99, build time, size |
-| `learned-index-bench/` | 1, 4 | RMI against binary search on synthetic keys, run on all three laptops; tuned baselines and oracle |
+| `learned-index-bench/` | 1, 4 | RMI against binary search, tuned baselines and an oracle on synthetic keys, run on all three laptops (battery and AC power) |
 | `wp3/` | 2 | hardware counters per lookup (Linux `perf_event_open`) |
 | `wp4/` | 3 | ALEX, B+tree and PGM-index under inserts, range scans and bulk loading (Apple M6) |
 | `sosd-arm64/` | 3, 4 | patches that port SOSD to Apple Silicon, and the ARM runs |
+| `sosd-results-50M/` | 1, 3 | cross-check with the original SOSD benchmark and its tuned RMI on the Intel laptop: six indexes, including a hash table, on 50M keys of each dataset |
 | `report/` | | section files (`report/final/`), longer per-objective write-ups, figures, and the build scripts |
 | `slides/` | | the deck and its generator (`slides/src/final_presentation.js`) |
 

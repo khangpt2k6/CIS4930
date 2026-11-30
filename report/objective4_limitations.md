@@ -90,7 +90,7 @@ The sha256 of every input file is recorded with the run.
 
 ![Figure 4.2](figures/objective4/fig4_2_range_scans.png)
 
-**Figure 4.2.** Time per range query versus scan length, log–log (data of Table 4.2).
+**Figure 4.2.** Time per range query versus scan length, log-log (data of Table 4.2).
 
 ![Figure 4.3](figures/objective4/fig4_3_build_time.png)
 
@@ -104,22 +104,22 @@ The sha256 of every input file is recorded with the run.
    - osm is also the one dataset where ALEX loses range scans to the B+tree: at L = 100 (407 vs 349 ns) and at L = 1000 (1,529 vs 1,028 ns, 1.5× slower).
    - The SOSD lookup results already showed osm to be the hard case for learned indexes. WP4 shows that the same holds for an updatable learned index, and for scans as well as point lookups.
 2. **Inserts erode ALEX's lead over the B+tree.**
-   - ALEX's own throughput falls 2.7–3.8× from read-only to 90% inserts.
-   - Its lead over the B+tree shrinks from 4.3–6.2× at 0% inserts to 1.9–2.5× at 90% on books, uniform and lognormal.
+   - ALEX's own throughput falls 2.7 to 3.8× from read-only to 90% inserts.
+   - Its lead over the B+tree shrinks from 4.3 to 6.2× at 0% inserts to 1.9 to 2.5× at 90% on books, uniform and lognormal.
    - On osm the two effects combine, and at 90% inserts ALEX and the B+tree are effectively tied (5.7 vs 5.5 M ops/s, 1.04×).
    - This is consistent with the node expansions and retraining that inserts trigger in ALEX's design [5]. We did not instrument these internals.
 3. **At insert-heavy mixes, a different learned design wins.**
    - At 90% inserts, Dynamic PGM is faster than ALEX on osm (2.2×), uniform (1.4×) and lognormal (1.2×), and ties it on books (12.7 vs 13.0 M ops/s).
-   - Its log-structured levels absorb inserts cheaply, and its 90%-insert throughput is nearly the same on every dataset (12.4–12.7 M ops/s).
-   - At 10% inserts it is among the slowest indexes (6.5–7.8 M ops/s).
+   - Its log-structured levels absorb inserts cheaply, and its 90%-insert throughput is nearly the same on every dataset (12.4 to 12.7 M ops/s).
+   - At 10% inserts it is among the slowest indexes (6.5 to 7.8 M ops/s).
    - No single index is best across the whole range.
 4. **Learned models help find the first key, not scan the rest.**
-   - On books, uniform and lognormal, ALEX answers L = 10 scans fastest, 2.3–2.6× faster than the B+tree.
-   - As scans get longer, finding the start matters less and the scan itself dominates. At L = 1000, ALEX is only 1.07–1.10× faster than the B+tree on those datasets.
+   - On books, uniform and lognormal, ALEX answers L = 10 scans fastest, 2.3 to 2.6× faster than the B+tree.
+   - As scans get longer, finding the start matters less and the scan itself dominates. At L = 1000, ALEX is only 1.07 to 1.10× faster than the B+tree on those datasets.
    - A static PGM over a plain sorted array is then 1.7× faster than ALEX, and 2.8× faster on osm. This is consistent with ALEX's gapped leaf arrays, which reserve empty slots for future inserts that a scan must skip.
-   - Dynamic PGM is 6.6–7.3× slower than static PGM at L = 1000, because its iterator must merge several sorted levels.
+   - Dynamic PGM is 6.6 to 7.3× slower than static PGM at L = 1000, because its iterator must merge several sorted levels.
 5. **Build time is ALEX's clearest weakness, and it depends on the data.**
-   - ALEX takes 14× longer to bulk-load than the B+tree on uniform keys, 44× on books, and 76–78× on osm and lognormal (1,419 vs 19 ms on osm).
+   - ALEX takes 14× longer to bulk-load than the B+tree on uniform keys, 44× on books, and 76 to 78× on osm and lognormal (1,419 vs 19 ms on osm).
    - Going from books to osm makes ALEX's build 1.8× slower, as it does for both PGM variants (2.0× static, 1.8× dynamic). The B+tree barely changes (1.05×).
    - Build cost and lookup difficulty are separate signals. Lognormal keys make ALEX's build as slow as osm does, yet ALEX's read-only lookups on lognormal (33.6 M ops/s) are close to uniform (35.2), not osm (15.4).
 

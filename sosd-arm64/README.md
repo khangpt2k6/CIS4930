@@ -55,7 +55,7 @@ Run: `runs/20261125-100608-release/` (raw logs and CSVs per trial, `summary/` fo
 
 Best configuration per index from the `--pareto` sweep (`summary/lookup_pareto.csv`; plot `summary/pareto_latency_vs_size.png`).
 
-- All 10 RadixSpline sizes fall within 21.8–25.1 ns; the 20 KiB config is 3.9% slower than the 438 KiB one, with 95% less memory.
+- All 10 RadixSpline sizes fall within 21.8 to 25.1 ns; the 20 KiB config is 3.9% slower than the 438 KiB one, with 95% less memory.
 - At the best settings, RadixSpline is 23% faster than the B+tree, 31% faster than PGM and 56% faster than binary search.
 - The best B+tree (28.4 ns) beats the best PGM (31.6 ns). RobinHash is 2.3× faster than RadixSpline but supports equality lookups only.
 - At ~20 KiB, all three are about the same size: RS 22.7 ns, B+tree (size_scale 1024, 18.8 KiB) 28.8 ns, PGM ε=16 (20.6 KiB) 35.8 ns.
