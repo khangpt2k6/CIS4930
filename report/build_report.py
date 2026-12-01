@@ -108,12 +108,12 @@ def results():
 ABSTRACT = (
     "On every lookup, a database decides where a key lies in a sorted array, and on data larger than the cache each "
     "wrong step costs a memory access of about 100 ns. Learned indexes make this decision with a model of the key "
-    f"distribution, but they are usually compared with {LB}; our baseline is the best of five tuned non-learned "
-    "searches, with an oracle as the upper bound. On four real datasets of 200M keys, with the same queries, trials, "
+    f"distribution, but are usually compared with {LB}; our baseline is the best of five tuned non-learned "
+    "searches, with an oracle as upper bound. On four real datasets of 200M keys, with equal queries, trials, "
     f"and size sweeps, the best learned index is 1.2 to 1.9{X} faster than that baseline on three datasets and "
     f"0.83{X} on the fourth. The gain comes from waiting for fewer dependent memory accesses (2 to 6 DRAM fills "
-    "instead of 8 to 10), so it vanishes in cache and when the model is inaccurate: 20 outlier keys out of 200M made "
-    f"one learned index 3.2{X} slower.")
+    "instead of 8 to 10), so it vanishes in cache and when the model is inaccurate: 20 outliers among 200M keys made "
+    f"one learned index 3.2{X} slower, until its root was fitted without them.")
 
 
 def content(table3, table6, fig):
@@ -134,8 +134,8 @@ def content(table3, table6, fig):
             ("li", "{b:X beats Y at equal budget.} The best learned index is 1.2 to 1.9" + X + " faster than the best "
                    "tuned search on three of four datasets, and slower on the fourth (Section 5)."),
             ("li", "{b:Because Z.} A learned lookup waits for 2 to 6 dependent DRAM fills, not 8 to 10 (Section 6)."),
-            ("li", "{b:Except when W.} The gain is lost on outlier keys, on data that fits in cache, under heavy "
-                   "inserts, and on one unseen CPU with skewed keys (Section 7)."),
+            ("li", "{b:Except when W.} The gain is lost on outlier keys (until the root is fitted without them), on data "
+                   "that fits in cache, under heavy inserts, and on one unseen CPU with skewed keys (Section 7)."),
             ("li", "{b:Pays off after N uses.} Against a B+tree, the build is repaid after 0.03 to 0.28 lookups per "
                    "key (Section 8)."),
         ],
@@ -281,26 +281,29 @@ def content(table3, table6, fig):
                   "with 1.56M leaves, the root sends all but 20 of the 199,999,999 keys to a single leaf. Removing "
                   "the 20 keys makes the RMI 3.2" + X + " faster (733 to 228 ns) and RadixSpline 2.7" + X + " faster "
                   "(599 to 218 ns). The PGM-index bounds the error of every segment and is not affected. The "
-                  "failure belongs to our linear root, not to every RMI: in a cross-check with the original SOSD "
-                  "benchmark on the Intel laptop (50M keys, 30 runs), its tuned RMI is 4.0" + X + " faster than "
-                  "binary search on fb."),
+                  "tuned RMI of the original SOSD benchmark does not fail: it is 4.0" + X + " faster than binary "
+                  "search on fb (Intel laptop, 50M keys, 30 runs)."),
             ("fig", fig["fb"], 6.3),
             ("cap", "{b:Figure 3: Effect of 20 outlier keys on fb.} (a) Fitted to all keys, the root of the RMI is "
                     "almost flat over the range that holds the data. (b) Mean latency of the best setting with and "
                     "without the 20 keys (medians of 3 trials, spread at most 1.44)."),
+            ("p", "After the main run we changed only the root: it is fitted without the lowest and highest 0.1% "
+                  "of the keys. On fb the RMI then takes 174 to 211 ns in three trials, 1.7 to 2.2" + X + " faster "
+                  "than the Eytzinger layout in the same trials. The fix was designed on fb, so we tested it on "
+                  "the two unseen laptops: it removes the 9" + X + " slowdown that 20 injected extreme keys cause "
+                  "on 98M lognormal keys, and costs at most 5% on clean keys."),
             ("p", "Three more cases fail. While the keys fit in cache, a tuned search beats the RMI by 1.1 to 3.6"
-                  + X + ". The tail is worse than the mean: on wiki the RMI has a mean close to RadixSpline (126 "
-                  "against 121 ns), but its p99 is 1,503 ns, 1.9" + X + " that of RadixSpline, because it bounds its "
-                  "error only per leaf. And updates erase the lead: on the Apple laptop, ALEX leads the B+tree by "
-                  "6.2" + X + " on books without inserts, but at 90% inserts on osm the two tie (10M-key samples, "
-                  "median of 3 trials, spread at most 1.28)."),
-            ("p", "For transfer we ran the same code and sweeps on two laptops that they had never seen, twice each "
+                  + X + ". The tail is worse than the mean: on wiki the RMI is close to RadixSpline in the mean (126 "
+                  "against 121 ns), but its p99 is 1,503 ns, 1.9" + X + " higher, because it bounds its error only "
+                  "per leaf. And updates erase the lead: on the Apple laptop, ALEX leads the B+tree by 6.2" + X +
+                  " on books without inserts and ties it at 90% inserts on osm (10M keys, 3 trials, spread at "
+                  "most 1.28)."),
+            ("p", "For transfer we ran the same code and sweeps, without retuning, on two unseen laptops, twice each "
                   "on AC power (median of 5 runs, the two runs agree within 13%). The lead of the RMI over binary "
                   "search grows on all three once the keys exceed the cache: 6.5" + X + " on the AMD, 7.6" + X +
                   " on the Intel, and 9.0" + X + " on the Apple M6 at 100M uniform keys. Transfer is not complete. "
                   "On 100M lognormal keys the RMI beats the best tuned search by 1.5" + X + " on the AMD and 2.3" + X +
-                  " on the Intel, but only ties it on the M6. No retraining is involved: an index is always built on "
-                  "the data it serves."),
+                  " on the Intel, but only ties it on the M6."),
             ("table", [
                 ["Original workloads: books, osm, wiki", "yes", "Best learned index: 170, 253, 121 ns",
                  f"1.64{X}, 1.16{X}, 1.93{X} faster"],
@@ -340,21 +343,19 @@ def content(table3, table6, fig):
                   "data erase its lead. Wongkham et al. [9] evaluated updatable learned indexes under concurrency. "
                   "We use one thread, but add tuned baselines and an ARM CPU. Kornaropoulos et al. [10] showed that "
                   "crafted keys can poison a learned index. We observe a similar slowdown from 20 natural outliers. "
-                  "The Eytzinger layout of Khuong and Morin [2] is our strongest baseline and beats every learned "
-                  "index on fb."),
+                  "The Eytzinger layout of Khuong and Morin [2] is our strongest baseline."),
             ("p", "{b:Limitations.} The scope is single-threaded lookups of existing keys on three laptops. The AMD "
                   "runs had other applications open, and "
                   "the median of 3 trials differs from each undisturbed trial by at most 8%. The fb ablation ran on "
                   "battery and is compared only within itself. The Intel runs execute inside a Linux VM, and the "
                   "Apple laptop cannot pin threads. We therefore draw conclusions only from gaps of about 1.5" + X +
-                  " or more, or from ratios within one run. A tuned RMI root, several threads, or a server CPU "
-                  "could change the size of the gap."),
+                  " or more, or from ratios within one run. Several threads or a server CPU could change the size "
+                  "of the gap."),
             ("p", "{b:Conclusion.} We reach rung 4. On large, read-mostly data the best learned index beats the best "
                   "tuned search by 1.2 to 1.9" + X + " on three of four datasets because each lookup waits for fewer "
                   "DRAM accesses, except on outliers, in cache, and under heavy updates, and its build is repaid "
-                  "within 0.03 to 0.28 lookups per key. The next team should try an outlier-resistant root model at "
-                  "equal memory, lookups that depend on each other, and hardware counters on the Intel and Apple "
-                  "CPUs."),
+                  "within 0.03 to 0.28 lookups per key. The next team should try the trimmed root in the full sweep, "
+                  "lookups that depend on each other, and hardware counters on the Intel and Apple CPUs."),
         ],
         "References": [("ref", r) for r in (
             "[1] T. Kraska, A. Beutel, E. H. Chi, J. Dean, and N. Polyzotis, \"The case for learned index structures,\" "
@@ -384,21 +385,25 @@ def content(table3, table6, fig):
             "poisoning attacks on learned index structures,\" in {i:Proc. ACM SIGMOD Int. Conf. Management of Data}, "
             "2022, pp. 1331-1344, doi: 10.1145/3514221.3517867.")],
         "Contributions": [
+            ("p", "All four members wrote and reviewed this report. The table lists the other work of each member."),
             ("table", [
                 ["Tuan Khang Phan", "Project lead and main contributor. The SOSD benchmark driver and the lookup and "
                  "memory results ({c:wp12/}, Tables 3 and 6, Figures 2 and 3), the tuned searches and the oracle, the "
                  "hardware counter study ({c:wp3/}, Table 4), the fb outlier analysis "
-                 "({c:wp12/scripts/fb_root_model.py}), the AMD laptop runs, {c:reproduce.sh}, and the assembly of "
-                 "this report, the slides, and the repository."],
+                 "({c:wp12/scripts/fb_root_model.py}), the trimmed-root RMI and the outlier test, the AMD laptop runs, "
+                 "{c:reproduce.sh}, and the assembly of "
+                 "this report and the repository."],
                 ["Riyon Praveen", "The memory against speed analysis ({c:report/objective2_memory.md}, "
                  "{c:report/objective2_tables.py}), the check of Section 5 against the raw results, the related work "
                  "and conclusion text, the abstract, and a run of {c:reproduce.sh}."],
-                ["Vishakha Tiwari", "The Intel laptop runs for the cross-CPU comparison, on battery and on AC power "
-                 "with the tuned baselines ({c:learned-index-bench/results/}), and the cross-check with the original "
-                 "SOSD benchmark at 50M keys ({c:sosd-results-50M/})."],
+                ["Vishakha Tiwari", "The final presentation slides and the talk script "
+                 "({c:slides/Group01_Final.pptx}). The Intel laptop runs for the cross-CPU comparison, on battery "
+                 "and on AC power with the tuned baselines ({c:learned-index-bench/results/}), the cross-check with the original "
+                 "SOSD benchmark at 50M keys ({c:sosd-results-50M/}), and the outlier test on the Intel laptop."],
                 ["Sevara Badriddinova", "Inserts, range scans, and build time with ALEX ({c:wp4/}), the SOSD and ALEX "
-                 "ports to Apple Silicon ({c:sosd-arm64/}), the Apple M6 runs on battery and on AC power, and the "
-                 "first drafts of the report and slides."],
+                 "ports to Apple Silicon ({c:sosd-arm64/}), the Apple M6 runs on battery and on AC power, the "
+                 "outlier test on the Apple M6 with a fix to the error bounds of the RMI, and the first drafts "
+                 "of the report and slides."],
             ], {"whole": True}),
         ],
         "AI use disclosure": [

@@ -31,17 +31,18 @@ QUESTION = {
     108: "learned model",
     # 1 The decision
     112: "A storage engine must find the position of a key in a large sorted array. Today a B+tree or a binary search "
-         "decides, and every lookup waits on a chain of dependent DRAM reads.",
+         "decides, and every wrong step is a DRAM read of about 100\u00a0ns.",
     # 2 Beat what, exactly?
-    115: "The best of five tuned non-ML searches, not only std::lower_bound: branchless binary search, the Eytzinger "
-         "layout, interpolation search, and a B+tree swept over six sizes. Oracle: it reads only the true key, 12 to "
-         "13 ns. A learned index counts as better only if it beats the fastest of these.",
+    115: "Strongest non-ML baseline: the Eytzinger layout with prefetch (Khuong and Morin), the fastest of five tuned "
+         "searches. The B+tree gets the same six-size sweep as each learned index. Oracle: it reads only the true key, "
+         "12 to 13\u00a0ns. A learned index counts as better only if it beats the fastest of these.",
     # 3 Our approach (text under the diagram)
     120: "Models: RMI, PGM-index, RadixSpline, ALEX. Input: a 64-bit key. Label: its position in the sorted array, so "
-         "labels are free. Training is one fit at build time. The stored largest error bounds the search.",
+         "labels are free. One fit per size, five or six sizes per index. The stored largest error bounds the search.",
     # 4 Setup
     123: "Four 200M-key SOSD datasets (books, fb, osm, wiki) and synthetic keys. Three laptops: AMD, Intel, Apple M6. "
-         "Code and sweeps were fixed on the AMD laptop. Held out: Intel, M6, inserts, and scans. Median of 3 trials.",
+         "Code and sweeps were fixed on the AMD laptop. Held out: Intel, M6, inserts, and scans. 2M lookups, 1 warm-up "
+         "pass, median of 3 trials.",
     # Our claim
     126: f"Learned indexes beat the best tuned search by 1.2 to 1.9{X} on three of four datasets, because they wait "
          "for fewer DRAM fills.",
@@ -49,7 +50,7 @@ QUESTION = {
     131: "same keys, 2M queries",
     133: "1 core, same timing loop",
     135: "n/a: no GPU, no API",
-    137: "size sweep for every index",
+    137: "same size sweep as ours",
 }
 
 # Template slide 2, "the evidence".
@@ -61,16 +62,17 @@ EVIDENCE = {
     118: "Out of cache, a learned lookup waits for 2 to 6 DRAM fills. A B+tree or a branchless search waits for 8 to 10 "
          "in a row. Shrinking the RMI model raises fills from 6.2 to 32.9 and latency from 174 to 437 ns.",
     # 7 Where it fails, and transfer
-    121: "Twenty of 200M fb keys flatten our RMI: 733 ns, and 228 ns without them. The tuned RMI of SOSD handles fb, so "
-         f"the flaw is our linear root. At 100M keys the RMI beats binary search by 6.5{X} (AMD), 7.6{X} (Intel), and "
-         f"9.0{X} (M6). In cache, a tuned search wins.",
+    121: "Twenty of 200M fb keys flatten our RMI: 733 ns, and 228 ns without them. A root fitted without the extreme "
+         "0.1% of keys repairs it (174 to 211 ns), also on the unseen Intel and M6. Unseen CPUs: the RMI beats "
+         f"binary search by 7.6{X} (Intel) and 9.0{X} (M6), but on lognormal keys the M6 only ties the tuned search. "
+         "In cache, a tuned search wins.",
     # 8 Cost and deployment
     124: "The build is repaid after 0.03 to 0.28 lookups per key against a B+tree, and never against Eytzinger on fb. "
          "It fits immutable sorted files rebuilt at compaction. A bad prediction only widens the search, so keep a "
          "fallback.",
     # The one insight
-    127: f"The baseline decides the result: 2.3 to 5.4{X} over std::lower_bound, but only 1.2 to 1.9{X} over the best "
-         "tuned search.",
+    127: f"Tune the baseline first: 2.3 to 5.4{X} becomes 1.2 to 1.9{X}. Then check the data: 20 outlier keys decided "
+         "fb.",
     # Claim ladder strip: yes or no, and where the evidence is in the report
     132: "Yes, Sections 4 to 7",
     134: "Yes, Section 5 (not fb)",
@@ -95,7 +97,7 @@ NOTES_EVIDENCE = """
 
 [TUAN] Why? Hardware counters show a learned lookup waits for 2 to 6 DRAM fills out of cache, versus 8 to 10 dependent fills for a B+tree. Shrinking the RMI's model raises fills from 6.2 to 32.9.
 
-[VISHAKHA, about 1 min 15 s] Where it fails, and transfer. On fb, 20 outlier keys out of 200M flatten our RMI. It takes 733 ns, and 228 ns once they are removed. I ran the original SOSD benchmark on the Intel laptop at 50M keys, with 5 of those outliers kept. Its tuned RMI is 4.0x faster than binary search on fb (232 vs 934 ns), so the flaw is our linear root, not RMIs in general. For transfer, the RMI beats binary search at 100M keys by 6.5x on AMD, 7.6x on Intel and 9.0x on the M6. Two cautions: on the M6 it only ties the best tuned search on lognormal keys, and our first Intel run, on battery, overstated the gain at 9.4x instead of 7.6x. In cache, tuned searches win.
+[VISHAKHA, about 1 min 15 s] Where it fails, and transfer. On fb, 20 outlier keys out of 200M flatten our RMI. It takes 733 ns, and 228 ns once they are removed. I ran the original SOSD benchmark on the Intel laptop at 50M keys, with 5 of those outliers kept. Its tuned RMI is 4.0x faster than binary search on fb (232 vs 934 ns), so the flaw is our linear root, not RMIs in general. We then fitted the root without the extreme 0.1 percent of keys. That repairs fb: 174 to 211 ns in three trials, ahead of Eytzinger. On the Intel and M6 laptops the same fix removes a 9x slowdown from 20 injected outlier keys. For transfer, the RMI beats binary search at 100M keys by 6.5x on AMD, 7.6x on Intel and 9.0x on the M6. Two cautions: on the M6 it only ties the best tuned search on lognormal keys, and our first Intel run, on battery, overstated the gain at 9.4x instead of 7.6x. In cache, tuned searches win.
 
 [RIYON or SEVARA] Cost. A build is repaid after 0.03 to 0.28 lookups per key against a B+tree. It fits immutable sorted files rebuilt at compaction. A bad prediction only widens the search, so keep a non-learned fallback. ALEX loses its lead under heavy inserts and long scans.
 
