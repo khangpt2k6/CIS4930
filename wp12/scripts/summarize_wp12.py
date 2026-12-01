@@ -12,11 +12,11 @@ and prints the Objective 1 and 2 tables as markdown. --copy also writes the CSVs
 """
 import csv, glob, os, shutil, statistics as st, sys
 
-LEARNED = ["rmi", "pgm", "radixspline"]
+LEARNED = ["rmi", "rmi_robust", "pgm", "radixspline"]  # rmi_robust only in runs that ask for it with --only
 NONLEARNED = ["binary_search", "binary_search_branchless", "interpolation", "eytzinger", "btree"]
 ORDER = NONLEARNED + LEARNED + ["oracle"]
 NAMES = {"binary_search": "std::lower_bound", "binary_search_branchless": "Branchless", "interpolation": "Interpolation",
-         "eytzinger": "Eytzinger", "btree": "B+tree", "rmi": "RMI", "pgm": "PGM", "radixspline": "RadixSpline",
+         "eytzinger": "Eytzinger", "btree": "B+tree", "rmi": "RMI", "rmi_robust": "RMI, trimmed root", "pgm": "PGM", "radixspline": "RadixSpline",
          "oracle": "Oracle"}
 DS = {"books_200M_uint64": "books", "fb_200M_uint64": "fb", "osm_cellids_200M_uint64": "osm", "wiki_ts_200M_uint64": "wiki"}
 METRICS = ["build_ms", "mean_ns", "iso_mean_ns", "p50_ns", "p99_ns", "p999_ns", "log2err"]
