@@ -62,7 +62,7 @@ static Linear fit(const u64* keys, size_t lo, size_t hi, double y0, double ystep
 }
 
 struct RMI {
-  struct Leaf { Linear m; int32_t emin, emax; };
+  struct Leaf { Linear m; int64_t emin, emax; };
   Linear root;
   std::vector<Leaf> leaves;
   const u64* keys;
@@ -99,7 +99,7 @@ struct RMI {
         int64_t e = (int64_t)i - (int64_t)lf.m(keys[i]);
         emin = std::min(emin, e); emax = std::max(emax, e);
       }
-      lf.emin = (int32_t)emin; lf.emax = (int32_t)emax;
+      lf.emin = emin; lf.emax = emax;
       log2err += (end - start) * std::log2((double)(emax - emin + 1));
       start = end;
     }
