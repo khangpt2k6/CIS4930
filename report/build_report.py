@@ -387,7 +387,7 @@ def content(table3, table6, fig):
         "Contributions": [
             ("p", "All four members wrote and reviewed this report. The table lists the other work of each member."),
             ("table", [
-                ["Tuan Khang Phan", "Project lead and main contributor. The SOSD benchmark driver and the lookup and "
+                ["Tuan Khang Phan", "Project lead. The SOSD benchmark driver and the lookup and "
                  "memory results ({c:wp12/}, Tables 3 and 6, Figures 2 and 3), the tuned searches and the oracle, the "
                  "hardware counter study ({c:wp3/}, Table 4), the fb outlier analysis "
                  "({c:wp12/scripts/fb_root_model.py}), the trimmed-root RMI and the outlier test, the AMD laptop runs, "
