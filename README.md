@@ -37,7 +37,6 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 |---|---|
 | `report/CIS4930_GROUP1_FINALPROJECT_REPORT.pdf` (and `.docx`) | the final report, written into the course template: abstract, sections 1 to 9 in 8 pages, references, appendices |
 | `slides/CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx` (and `.pdf`) | the final presentation: the two slides of the course template, with the talk script and its speakers in the notes |
-| `slides/CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx` (and `.pdf`) | the long version of the deck (30 slides), kept as backup for questions |
 | `reproduce.sh` | one command for the main results table |
 
 ## Repository layout
@@ -51,7 +50,7 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 | `sosd-arm64/` | 3, 4 | patches that port SOSD to Apple Silicon, and the ARM runs |
 | `sosd-results-50M/` | 1, 3 | cross-check with the original SOSD benchmark and its tuned RMI on the Intel laptop: six indexes, including a hash table, on 50M keys of each dataset |
 | `report/` | | the report and its builder (`report/build_report.py`, figures in `report/final_figures.py`), longer per-objective write-ups, and result summaries |
-| `slides/` | | the presentation and its builder (`slides/src/final_slides.py`), its Lucide icons (`slides/figures/icons/`, written by `slides/src/export_icons.js`), and the long deck (`slides/src/final_presentation.js`, diagrams in `slides/src/diagrams.js`) |
+| `slides/` | | the presentation and its builder (`slides/src/final_slides.py`), and its Lucide icons (`slides/figures/icons/`, written by `slides/src/export_icons.js`) |
 
 Each benchmark folder has a README with its method and run command. Every run folder records the machine, compiler, flags, power source and data checksums, and earlier runs are never overwritten.
 
@@ -62,7 +61,6 @@ Both builders fill the course templates, which are not kept in this repository: 
 ```bash
 python report/build_report.py                             # course template + results -> report/CIS4930_GROUP1_FINALPROJECT_REPORT.docx and .pdf; checks the 8-page and 150-word limits (needs python-docx, matplotlib, pypdf, and Microsoft Word for the PDF)
 python slides/src/final_slides.py                         # course template + results -> slides/CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx (needs python-pptx, matplotlib)
-cd slides/src && node final_presentation.js               # -> slides/CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx, the long deck (npm install pptxgenjs react react-dom react-icons sharp)
 ```
 
 Older material: `Project Proposal.pdf` (the proposal) and `CIS4930_GROUP1.pptx` (the Week 9 progress slide).

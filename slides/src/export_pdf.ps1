@@ -1,8 +1,7 @@
-# Exports a deck in slides/ to PDF with Microsoft PowerPoint. The default is the long backup deck.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File slides/src/export_pdf.ps1 [png_dir] [deck.pptx]
-#   powershell -NoProfile -ExecutionPolicy Bypass -File slides/src/export_pdf.ps1 -Deck CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx
+# Exports the final presentation in slides/ to PDF with Microsoft PowerPoint.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File slides/src/export_pdf.ps1 [png_dir]
 # With png_dir, also writes one PNG per slide there (for checking the layout).
-param([string]$PngDir = '', [string]$Deck = 'CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx')
+param([string]$PngDir = '', [string]$Deck = 'CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx')
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $pptx = Resolve-Path (Join-Path $here (Join-Path '..' $Deck))

@@ -3,7 +3,7 @@
 // The files are committed, so the Python builders do not need Node. Run this only to add or change an icon:
 //   npm install react react-dom react-icons sharp
 //   node slides/src/export_icons.js
-// Lucide is ISC licensed (https://lucide.dev). The same set is used in slides/src/final_presentation.js.
+// Lucide is ISC licensed (https://lucide.dev).
 const fs = require("fs");
 const path = require("path");
 const React = require("react");
