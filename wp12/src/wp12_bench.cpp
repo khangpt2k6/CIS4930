@@ -7,7 +7,8 @@
 // Indexes, each with a size sweep for Objective 2 (memory vs speed):
 //   binary_search (std::lower_bound), binary_search_branchless (cmov), interpolation (8 probes, then binary search),
 //   eytzinger (BFS layout + prefetch; a second copy of the keys), rmi (two-stage linear, code from bench.cpp; 6 leaf
-//   counts), pgm (PGM-index c6fcf3d; 5 epsilons), radixspline (RadixSpline ab96aa5; 6 configs), btree (STX B+tree 0.9
+//   counts), rmi_robust (the same RMI with a trimmed root fit, see RMI; runs only when named in --only),
+//   pgm (PGM-index c6fcf3d; 5 epsilons), radixspline (RadixSpline ab96aa5; 6 configs), btree (STX B+tree 0.9
 //   over every s-th key, then binary search in the gap, as SOSD's BTree; 6 values of s), oracle (true position known).
 //
 // Per (dataset, index, config):
@@ -20,6 +21,7 @@
 // Usage: wp12_bench <out.csv> --data DIR [--datasets a,b] [--pin] [--reps R=5] [--queries Q=2000000]
 //                   [--lat-queries L=500000] [--sample N]   (--sample keeps N evenly spaced keys, for smoke tests)
 //                   [--only idx1,idx2] [--max-key K]       (ablations: run only these indexes; drop keys above K)
+//                   [--robust-trim T=0.001]                (rmi_robust: share of the keys left out at each end)
 #ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
@@ -98,9 +100,14 @@ struct RMI {
     return l >= leaves.size() ? leaves.size() - 1 : l;
   }
 
-  RMI(const std::vector<u64>& v, size_t num_leaves) : keys(v.data()), n(v.size()) {
+  // trim = 0: the root is a least-squares line over all keys (the RMI of bench.cpp, unchanged).
+  // trim > 0 (rmi_robust, not in bench.cpp): the root is fitted on the keys of rank [trim * n, n - trim * n) only,
+  // so a few extreme keys cannot flatten it. Keys beyond the line's range fall into the first or the last leaf.
+  RMI(const std::vector<u64>& v, size_t num_leaves, double trim = 0) : keys(v.data()), n(v.size()) {
     leaves.resize(num_leaves);
-    root = fit(keys, 0, n, 0.0, (double)num_leaves / n);
+    double step = (double)num_leaves / n;
+    size_t cut = (size_t)(trim * n);
+    root = fit(keys, cut, n - cut, cut * step, step);
     size_t start = 0;
     for (size_t l = 0; l < num_leaves; l++) {
       size_t end = start;
@@ -327,6 +334,7 @@ int main(int argc, char** argv) {
   size_t nq = 2000000, lq = 500000, sample = 0;
   std::vector<std::string> only;
   u64 max_key = UINT64_MAX;
+  double robust_trim = 0.001;  // rmi_robust: 0.1% of the keys at each end are left out of the root fit
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--pin") pin = true;
@@ -336,6 +344,7 @@ int main(int argc, char** argv) {
     else if (a == "--lat-queries" && i + 1 < argc) lq = strtoull(argv[++i], nullptr, 10);
     else if (a == "--sample" && i + 1 < argc) sample = strtoull(argv[++i], nullptr, 10);
     else if (a == "--max-key" && i + 1 < argc) max_key = strtoull(argv[++i], nullptr, 10);
+    else if (a == "--robust-trim" && i + 1 < argc) robust_trim = atof(argv[++i]);
     else if (a == "--only" && i + 1 < argc) {
       for (char* s = strtok(argv[++i], ","); s; s = strtok(nullptr, ",")) only.push_back(s);
     }
@@ -346,7 +355,7 @@ int main(int argc, char** argv) {
   }
   if (!outp || dir.empty()) {
     fprintf(stderr, "usage: wp12_bench <out.csv> --data DIR [--datasets a,b] [--pin] [--reps R] [--queries Q] "
-                    "[--lat-queries L] [--sample N] [--only idx1,idx2] [--max-key K]\n");
+                    "[--lat-queries L] [--sample N] [--only idx1,idx2] [--max-key K] [--robust-trim T]\n");
     return 1;
   }
   if (pin) pin_to_cpu0();
@@ -438,6 +447,15 @@ int main(int argc, char** argv) {
       double b = ms_since(t0);
       run("rmi", "leaves=" + std::to_string(nl), rmi.bytes(), b, rmi.log2err, [&](u64 k) { return rmi.lookup(k); },
           exact);
+    }
+    // Not part of the default sweep, so runs without --only keep the row set of the reported run.
+    if (!only.empty() && want("rmi_robust")) for (size_t kpl : {32, 128, 512, 2048, 8192, 32768}) {
+      size_t nl = std::max<size_t>(1, n / kpl);
+      auto t0 = clk::now();
+      RMI rmi(keys, nl, robust_trim);
+      double b = ms_since(t0);
+      run("rmi_robust", "leaves=" + std::to_string(nl), rmi.bytes(), b, rmi.log2err,
+          [&](u64 k) { return rmi.lookup(k); }, exact);
     }
     auto pgm_run = [&](auto eps_tag) {
       constexpr size_t EPS = decltype(eps_tag)::value;

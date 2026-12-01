@@ -63,3 +63,16 @@ This adds four rows per dataset and size. Each one is checked against `std::lowe
 | `oracle` | the true position is given and the lookup only reads that key: the floor for any index | none |
 
 `baselines.py` writes `baselines_summary.csv` (every index, the best non-learned one, and the RMI's speedup over it) and `fig1_1_tuned_baselines.png`. The run takes about 10 minutes and needs about 2 GB of free RAM at 100M keys, because the Eytzinger layout is a second copy of the keys.
+
+## Outlier test (Dec 1)
+
+On the SOSD `fb` dataset 20 extreme keys out of 200M flatten the root of our RMI (report Section 7). This test asks two things on every laptop: do a few extreme keys break the RMI on other data too, and does a root fitted without the top and bottom 0.1% of the keys (`rmi_trim`) repair it?
+
+```bash
+./bench results/<cpu-name>_<arch>_outliers.csv --pin --outliers=20     # add --max-n=10000000 if under 3 GB of RAM is free
+python outliers.py results/<cpu-name>_<arch>_outliers.csv
+```
+
+At 10M and 100M keys it times `std::lower_bound`, the Eytzinger layout, the RMI and `rmi_trim`, first on the keys as generated and then with the 20 largest keys replaced by 20 keys spread from 2^55 to 2^63 (datasets `uniform+outliers`, `lognormal+outliers`). The key count and the queries are the same in both cases. Every row is checked against `std::lower_bound` on 20,000 queries and on each of the 20 keys before it is timed. The run takes about 10 minutes and needs about 2 GB of free RAM. Plug in the laptop, close other apps, and write a `results/<cpu-name>_<arch>_outliers_machine.txt` like the ones of the AC runs.
+
+`outliers.py` prints, per distribution and key count, what the outlier keys cost the RMI, what the trimmed root gets back, and how the trimmed root compares with the Eytzinger layout.

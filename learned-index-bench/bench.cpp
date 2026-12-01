@@ -1,8 +1,9 @@
 // Quick first-result benchmark: two-stage linear RMI vs binary search on sorted uint64 keys.
 // Build: g++ -O3 -march=native -std=c++17 bench.cpp -o bench
-// Usage: bench <out.csv> [--pin] [--baselines] [--max-n=N]
-//   --baselines  also time tuned non-learned baselines and an oracle (see time_baselines below)
-//   --max-n=N    skip key counts above N (for machines with little free RAM)
+// Usage: bench <out.csv> [--pin] [--baselines] [--max-n=N] [--outliers=K]
+//   --baselines   also time tuned non-learned baselines and an oracle (see time_baselines below)
+//   --max-n=N     skip key counts above N (for machines with little free RAM)
+//   --outliers=K  run the outlier test instead of the normal sweep (see outlier_test below)
 #ifdef _WIN32
 #include <windows.h>
 #elif defined(__linux__)
@@ -75,9 +76,14 @@ struct RMI {
     return l >= leaves.size() ? leaves.size() - 1 : l;
   }
 
-  RMI(const std::vector<u64>& v, size_t num_leaves) : keys(v.data()), n(v.size()) {
+  // trim = 0: the root is a least-squares line over all keys.
+  // trim > 0 (rmi_trim, only in the outlier test): the root is fitted on the keys of rank [trim * n, n - trim * n)
+  // only, so a few extreme keys cannot flatten it. Keys beyond the line's range fall into the first or the last leaf.
+  RMI(const std::vector<u64>& v, size_t num_leaves, double trim = 0) : keys(v.data()), n(v.size()) {
     leaves.resize(num_leaves);
-    root = fit(keys, 0, n, 0.0, (double)num_leaves / n);
+    double step = (double)num_leaves / n;
+    size_t cut = (size_t)(trim * n);
+    root = fit(keys, cut, n - cut, cut * step, step);
     size_t start = 0;
     for (size_t l = 0; l < num_leaves; l++) {
       size_t end = start;
@@ -247,15 +253,77 @@ static bool time_baselines(FILE* out, const std::string& dist, const std::vector
   return true;
 }
 
+// --outliers=K: do a few extreme keys break the RMI on other data and other CPUs, as 20 keys do on the SOSD fb
+// dataset, and does a trimmed root repair it? At 10M and 100M keys, for both distributions, it times std::lower_bound,
+// the Eytzinger layout, the RMI, and the RMI whose root leaves out 0.1% of the keys at each end (rmi_trim). It does
+// so twice: on the keys as generated (dataset "uniform", "lognormal") and with the K largest keys replaced by K keys
+// spread evenly in log2 from 2^55 to 2^63 ("uniform+outliers", "lognormal+outliers"). Both distributions end below
+// 2^51, so the new keys lie far above the rest. The number of keys and the queries are the same in both conditions.
+// Every row is checked against std::lower_bound on 20,000 queries and on every outlier key before it is timed.
+static bool outlier_test(FILE* out, size_t outliers, size_t max_n, int runs, size_t nq, size_t& sink) {
+  const double trim = 0.001;
+  const size_t keys_per_leaf[] = {64, 256, 1024, 4096};
+  for (std::string dist : {"uniform", "lognormal"}) {
+    for (size_t n : {(size_t)10000000, (size_t)100000000}) {
+      if (n > max_n) continue;
+      for (bool with : {false, true}) {
+        auto keys = make_keys(dist, n, 42);
+        std::string ds = dist;
+        if (with) {
+          for (size_t j = 0; j < outliers; j++)
+            keys[keys.size() - outliers + j] = (u64)std::pow(2.0, 55.0 + (outliers > 1 ? 8.0 * j / (outliers - 1) : 0.0));
+          ds += "+outliers";
+        }
+        std::mt19937_64 rng(7);
+        std::uniform_int_distribution<size_t> pick(0, keys.size() - 1);
+        std::vector<u64> qs(nq);
+        for (size_t i = 0; i < nq; i++) qs[i] = keys[pick(rng)];
+        auto bs = [&](u64 k) { return (size_t)(std::lower_bound(keys.begin(), keys.end(), k) - keys.begin()); };
+        auto check = [&](const char* name, auto&& ok) {  // ok(key): is the lookup of this key right?
+          for (size_t i = 0; i < 20000; i++)
+            if (!ok(qs[i])) { std::fprintf(stderr, "MISMATCH %s %s n=%zu\n", name, ds.c_str(), n); return false; }
+          for (size_t j = 0; j < outliers; j++)
+            if (!ok(keys[keys.size() - 1 - j])) { std::fprintf(stderr, "MISMATCH %s %s top key\n", name, ds.c_str()); return false; }
+          return true;
+        };
+        auto row = [&](const char* name, size_t nl, size_t bytes, const std::vector<double>& t, double err) {
+          std::fprintf(out, "%s,%zu,%s,%zu,%zu,%.2f,%.2f,%.2f,%.2f\n", ds.c_str(), keys.size(), name, nl, bytes,
+                       t[runs / 2], t.front(), t.back(), err);
+          std::fflush(out);
+        };
+        row("binary_search", 0, 0, time_ns(bs, qs, runs, sink), std::log2((double)keys.size()));
+        {  // scoped so its copy of the keys is freed before the RMI rows
+          Eytzinger e(keys);
+          auto ey = [&](u64 k) { return e.lookup(k); };
+          if (!check("eytzinger", [&](u64 k) { size_t s = ey(k); return s != 0 && e.b[s] == k; })) return false;
+          row("eytzinger", 0, e.bytes(), time_ns(ey, qs, runs, sink), 0);
+        }
+        for (size_t kpl : keys_per_leaf) {
+          for (double t : {0.0, trim}) {
+            size_t nl = std::max<size_t>(1, keys.size() / kpl);
+            RMI rmi(keys, nl, t);
+            const char* name = t > 0 ? "rmi_trim" : "rmi";
+            if (!check(name, [&](u64 k) { return rmi.lookup(k) == bs(k); })) return false;
+            row(name, nl, rmi.bytes(), time_ns([&](u64 k) { return rmi.lookup(k); }, qs, runs, sink), rmi.log2err);
+          }
+        }
+        std::fprintf(stderr, "done %s n=%zu\n", ds.c_str(), n);
+      }
+    }
+  }
+  return true;
+}
+
 int main(int argc, char** argv) {
   const char* outp = argc > 1 ? argv[1] : "results.csv";
   bool baselines = false;
-  size_t max_n = SIZE_MAX;
+  size_t max_n = SIZE_MAX, outliers = 0;
   for (int i = 2; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--pin") pin_to_core0();
     else if (a == "--baselines") baselines = true;
     else if (a.rfind("--max-n=", 0) == 0) max_n = std::stoull(a.substr(8));
+    else if (a.rfind("--outliers=", 0) == 0) outliers = std::stoull(a.substr(11));
   }
   // spin 2 s so the core is at full clock before the first measurement
   volatile u64 spin = 0;
@@ -269,6 +337,12 @@ int main(int argc, char** argv) {
   const size_t nq = 2000000;
   size_t sink = 0;
 
+  if (outliers) {
+    bool ok = outlier_test(out, outliers, max_n, runs, nq, sink);
+    std::fclose(out);
+    std::printf("sink=%zu\n", sink);
+    return ok ? 0 : 1;
+  }
   for (std::string dist : {"uniform", "lognormal"}) {
     for (size_t n : sizes) {
       if (n > max_n) continue;
