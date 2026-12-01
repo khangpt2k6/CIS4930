@@ -1,0 +1,12 @@
+date: 2026-12-01 12:11 EST
+cpu: Intel Core i7-1355U, 13th Gen (2 performance + 8 efficiency cores, 12 threads; L3 12 MB)
+memory: 16 GB
+os: Windows 11 host; benchmark ran in WSL2, "Ubuntu 26.04.1 LTS", kernel 6.18.58.1-microsoft-standard-WSL2
+compiler: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+flags: -O3 -march=native -std=c++17
+commands: bench results/intel_i7_1355u_x86_outliers.csv --pin --outliers=20
+pinning: logical CPU 0 via sched_setaffinity (Linux branch, WSL2 virtual CPU), no priority class change
+power: AC at start (BatteryStatus=2), AC at end (BatteryStatus=2)
+windows power plan: Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+source: bench.cpp sha256 d4e274e335e65336b0b286b92d2056c4c10c3113a5a9a1b1ff007159ae8782ce, branch robust-root, repo commit bfb7312
+note: other applications closed before the run

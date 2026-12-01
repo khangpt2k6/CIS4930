@@ -94,3 +94,28 @@ python wp12/scripts/fb_root_model.py <data dir>/fb_200M_uint64   # refits the RM
 - With the outliers, the RMI's average search window is 2^19 keys at five of six sizes: its least-squares root line is pulled almost flat, so nearly every key lands in one leaf. Without them the window shrinks to 2^5.2 to 2^12.1 keys, depending on the number of leaves.
 - RadixSpline's radix table splits the whole key range by prefix, so with the outliers nearly every key falls into one bucket.
 - `std::lower_bound` and the PGM-index cannot be affected by 20 keys, yet were 11 to 15% slower in the second run. The second run was later on battery power, so the gains above are, if anything, understated. Compare only within this pair of runs.
+
+## Trimmed root: repairing the RMI on fb (Nov 30)
+
+The 20 keys flatten the root because it is a least-squares line over all keys. `rmi_robust` is the same RMI with one change: the root is fitted on the keys of rank 0.1% to 99.9% only (`--robust-trim`, default 0.001). Leaves, error bounds and the lookup are untouched, and keys beyond the range of the line go to the first or the last leaf. The share is one fixed value for all datasets. It runs only when named in `--only`, so the row set of the reported run does not change.
+
+```bash
+TAG=robust-root EXTRA="--only oracle,binary_search,binary_search_branchless,interpolation,eytzinger,rmi,rmi_robust,pgm,radixspline,btree" bash wp12/scripts/run_windows.sh
+python wp12/scripts/trimmed_root.py --csv report/figures/objective1/wp12_trimmed_root.csv wp12/runs/20261130-233104-fb-robust-probe/trial1.csv wp12/runs/20261130-233711-robust-root/trial1.csv wp12/runs/20261130-233711-robust-root/trial2.csv
+```
+
+fb, 200M keys, AMD laptop on AC power, fastest setting of each index:
+
+| Index | Trials | Mean ns: median (lowest to highest) | Fastest setting | Trimmed root is faster by |
+|---|---:|---|---|---|
+| `std::lower_bound` | 2 | 864 (845 to 884) | | 4.60 to 4.87× |
+| Eytzinger | 3 | 353 (288 to 416) | 1600 MB | 1.66 to 2.17× |
+| PGM-index | 2 | 357 (334 to 381) | ε = 8 (70 MB) or 32 (17 MB) | 1.92 to 1.98× |
+| RadixSpline | 2 | 594 (571 to 618) | 16 bits, error 128, 8 MB | 3.22 to 3.29× |
+| RMI | 3 | 722 (708 to 740) | 0.6, 9 or 37 MB, by trial | 3.50 to 4.08× |
+| RMI, trimmed root | 3 | 192 (174 to 211) | 6.25M leaves, 150 MB | |
+
+- The trimmed root turns fb from the only loss into a win over the Eytzinger layout, in every trial. At 9.4 MB it takes 267 ns and at 0.6 MB 370 ns, against 722 and 740 ns for the unchanged RMI of the same size.
+- On books, osm and wiki the trimmed root is 0.74 to 1.08× as fast as the unchanged RMI, inside the noise of this session.
+- What these numbers are not: the full run was interrupted in its second trial. fb has three trials (one from a probe run built a few minutes earlier, two from the interrupted run), books and osm have two, and wiki has one. That is why the trimmed root is reported in Section 7 with its range and is not part of Table 3. A complete 3-trial run is the first thing to redo.
+- The fix was designed after seeing fb, so fb is not a held-out test of it. The held-out test is the outlier test of `learned-index-bench/` on the Intel and Apple laptops (see its README).
