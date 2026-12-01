@@ -32,4 +32,4 @@ Each run records the sha256 of its datasets. The real SOSD datasets are used by 
 
 Primary: `runs/20261125-111310-m6/` (AC power; books, osm, uniform, lognormal; 4 x 84 rows). Earlier: `runs/20261125-104356-m6/` (battery; uniform, lognormal only), which replicates the synthetic rows (median difference 3.4%, max 22.9%).
 
-Both are validated by `scripts/summarize_wp4.py` (row set, op counts, CSV vs log, cross-index checksums). Each has `summary/wp4_summary.csv` and plots `summary/wp4_{mixed,range,build}.png` (from `scripts/plot_wp4.py`). The write-up is in `report/objective4_limitations.md` and the slides are in the Objective 4 section of `slides/final_presentation.pptx`.
+Both are validated by `scripts/summarize_wp4.py` (row set, op counts, CSV vs log, cross-index checksums). Each has `summary/wp4_summary.csv` and plots `summary/wp4_{mixed,range,build}.png` (from `scripts/plot_wp4.py`). The write-up is in `report/objective4_limitations.md` and the slides are in the Objective 4 section of `slides/CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx`.

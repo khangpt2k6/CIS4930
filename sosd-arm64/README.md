@@ -15,7 +15,7 @@ upstream https://github.com/learnedsystems/SOSD at `f52f4cb`.
 | `scripts/summarize_runs.py` | validates a run against its logs and writes `summary/` |
 | `scripts/plot_pareto.py` | latency vs size plot from `summary/lookup_pareto.csv` |
 | `runs/20261125-100608-release/` | optimized results (current) |
-| `../slides/final_presentation.pptx` (Objective 2 section) | ARM64 lookup results slide |
+| `../slides/CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx` (Objective 2 section) | ARM64 lookup results slide |
 
 Apply: `git clone https://github.com/learnedsystems/SOSD && cd SOSD && git checkout f52f4cb && git submodule update --init --recursive && git am ../patches/000[12]-*.patch && (cd fast64 && git am ../../patches/fast64-0003-*.patch)`
 
