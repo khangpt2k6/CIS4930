@@ -1,0 +1,92 @@
+== books_200M_uint64: 200000000 keys in file, 200000000 distinct used, loaded in 3440 ms
+tsc 1.9962 ticks/ns, empty-lookup timer cost: p50 60 ticks (30.1 ns, subtracted), p99 50.1 ns, p99.9 50.1 ns [0]
+  oracle                   mean    12.5 ns  p50   230.4  p99   490.9
+  binary_search            std::lower_bound            0 B  build      0.0 ms  mean   842.7 ns  p50  1312.5  p99  2354.5  p99.9  5169.8
+  binary_search_branchless cmov                        0 B  build      0.0 ms  mean  1939.5 ns  p50  2845.4  p99  4288.1  p99.9 17352.9
+  interpolation            8 probes                    0 B  build      0.0 ms  mean  2474.3 ns  p50  3266.2  p99  5250.0  p99.9 18364.9
+  eytzinger                prefetch           1600000008 B  build    961.8 ms  mean   341.2 ns  p50   661.3  p99  1102.1  p99.9  1843.5
+  rmi                      leaves=6250000      150000016 B  build   3105.8 ms  mean   231.7 ns  p50   521.0  p99  2063.9  p99.9  2755.2
+  rmi                      leaves=1562500       37500016 B  build   2558.5 ms  mean   275.2 ns  p50   581.1  p99  2364.5  p99.9  4047.7
+  rmi                      leaves=390625         9375016 B  build   2559.9 ms  mean   278.0 ns  p50   531.0  p99  2063.9  p99.9  3416.5
+  rmi                      leaves=97656          2343760 B  build   2548.8 ms  mean   332.6 ns  p50   571.1  p99  2063.9  p99.9  3015.7
+  rmi                      leaves=24414           585952 B  build   2368.9 ms  mean   298.3 ns  p50   531.0  p99  1953.7  p99.9  2705.1
+  rmi                      leaves=6103            146488 B  build   2256.1 ms  mean   316.7 ns  p50   581.1  p99  2033.9  p99.9  3166.0
+  rmi_robust               leaves=6250000      150000016 B  build   2588.7 ms  mean   214.3 ns  p50   450.9  p99  1913.6  p99.9  2474.7
+  rmi_robust               leaves=1562500       37500016 B  build   2278.0 ms  mean   226.3 ns  p50   490.9  p99  1963.7  p99.9  2635.0
+  rmi_robust               leaves=390625         9375016 B  build   2227.1 ms  mean   246.6 ns  p50   501.0  p99  1923.7  p99.9  2534.8
+  rmi_robust               leaves=97656          2343760 B  build   2171.9 ms  mean   284.7 ns  p50   531.0  p99  1943.7  p99.9  2544.8
+  rmi_robust               leaves=24414           585952 B  build   2115.7 ms  mean   288.1 ns  p50   501.0  p99  1923.7  p99.9  2444.6
+  rmi_robust               leaves=6103            146488 B  build   2118.9 ms  mean   317.8 ns  p50   561.1  p99  1973.7  p99.9  2604.9
+  pgm                      eps=8                36140632 B  build   8919.7 ms  mean   279.5 ns  p50   490.9  p99   871.7  p99.9  1322.5
+  pgm                      eps=32                4214664 B  build   7190.7 ms  mean   306.2 ns  p50   480.9  p99   961.8  p99.9  2184.1
+  pgm                      eps=128                362104 B  build   5961.9 ms  mean   341.3 ns  p50   561.1  p99  1032.0  p99.9  2855.4
+  pgm                      eps=512                 24224 B  build   5297.0 ms  mean   485.0 ns  p50   691.3  p99  1222.3  p99.9  2584.9
+  pgm                      eps=2048                 3216 B  build   4951.6 ms  mean   530.5 ns  p50   831.6  p99  1452.8  p99.9  2264.3
+  radixspline              bits=24;err=8       142498840 B  build   2967.2 ms  mean   190.7 ns  p50   591.1  p99   981.9  p99.9  1593.0
+  radixspline              bits=22;err=16       41053464 B  build   2514.0 ms  mean   182.1 ns  p50   571.1  p99   991.9  p99.9  1963.7
+  radixspline              bits=20;err=32       13261928 B  build   2406.3 ms  mean   204.2 ns  p50   541.0  p99  1001.9  p99.9  1823.5
+  radixspline              bits=18;err=64        4214024 B  build   2103.9 ms  mean   193.6 ns  p50   450.9  p99   921.7  p99.9  1262.4
+  radixspline              bits=16;err=128       1224888 B  build   1954.6 ms  mean   254.4 ns  p50   521.0  p99  1011.9  p99.9  2474.7
+  radixspline              bits=14;err=256        332152 B  build   1901.1 ms  mean   293.5 ns  p50   551.0  p99  1032.0  p99.9  2174.1
+  btree                    every=8             425782240 B  build    661.0 ms  mean   587.2 ns  p50   791.5  p99  1292.5  p99.9  2194.2
+  btree                    every=32            106445824 B  build    162.7 ms  mean   530.6 ns  p50   721.4  p99  1192.3  p99.9  1933.7
+  btree                    every=128            26612176 B  build     46.2 ms  mean   516.9 ns  p50   701.3  p99  1192.3  p99.9  1983.8
+  btree                    every=512             6653632 B  build     18.6 ms  mean   535.7 ns  p50   761.4  p99  1292.5  p99.9  2094.0
+  btree                    every=2048            1664264 B  build      3.1 ms  mean   598.1 ns  p50   841.6  p99  1432.7  p99.9  2284.3
+  btree                    every=8192             416264 B  build      0.9 ms  mean   670.4 ns  p50   971.8  p99  1663.2  p99.9  2755.2
+done books_200M_uint64
+C:/Users/2006t/sosd_data/fb_200M_uint64: removed the key 2^64-1 (PGM-index sentinel)
+== fb_200M_uint64: 200000000 keys in file, 199999999 distinct used, loaded in 4403 ms
+  oracle                   mean    11.9 ns  p50   160.3  p99   430.8
+  binary_search            std::lower_bound            0 B  build      0.0 ms  mean   845.3 ns  p50  1322.5  p99  2424.6  p99.9  7794.8
+  binary_search_branchless cmov                        0 B  build      0.0 ms  mean  1056.6 ns  p50  2013.8  p99  3136.0  p99.9  9437.9
+  interpolation            8 probes                    0 B  build      0.0 ms  mean  1292.0 ns  p50  1312.5  p99  2334.4  p99.9  8185.5
+  eytzinger                prefetch           1600000000 B  build   3600.2 ms  mean   288.1 ns  p50   561.1  p99   931.8  p99.9  1633.1
+  rmi                      leaves=6249999      149999992 B  build   2315.7 ms  mean   714.5 ns  p50  1332.5  p99  2194.2  p99.9  4909.3
+  rmi                      leaves=1562499       37499992 B  build   2161.6 ms  mean   707.9 ns  p50  1352.6  p99  2274.3  p99.9  5229.9
+  rmi                      leaves=390624         9374992 B  build   2197.1 ms  mean   717.7 ns  p50  1332.5  p99  2194.2  p99.9  4688.9
+  rmi                      leaves=97656          2343760 B  build   2164.8 ms  mean   712.8 ns  p50  1322.5  p99  2174.1  p99.9  4929.4
+  rmi                      leaves=24414           585952 B  build   2228.3 ms  mean   716.1 ns  p50  1332.5  p99  2194.2  p99.9  4618.8
+  rmi                      leaves=6103            146488 B  build   2123.7 ms  mean  1316.0 ns  p50  2174.1  p99  3376.4  p99.9  9938.9
+  rmi_robust               leaves=6249999      149999992 B  build   2626.4 ms  mean   173.6 ns  p50   470.9  p99   921.7  p99.9  1312.5
+  rmi_robust               leaves=1562499       37499992 B  build   2325.9 ms  mean   208.6 ns  p50   521.0  p99  1011.9  p99.9  1422.7
+  rmi_robust               leaves=390624         9374992 B  build   2206.2 ms  mean   258.1 ns  p50   621.2  p99  1162.2  p99.9  1623.1
+  rmi_robust               leaves=97656          2343760 B  build   2175.4 ms  mean   303.2 ns  p50   691.3  p99  1272.4  p99.9  1823.5
+  rmi_robust               leaves=24414           585952 B  build   2176.0 ms  mean   348.0 ns  p50   751.4  p99  1362.6  p99.9  1923.7
+  rmi_robust               leaves=6103            146488 B  build   2163.5 ms  mean   403.1 ns  p50   821.6  p99  1452.8  p99.9  2053.9
+  pgm                      eps=8                70248560 B  build  10313.6 ms  mean   339.4 ns  p50   521.0  p99   891.7  p99.9  1222.3
+  pgm                      eps=32               17309608 B  build   9157.1 ms  mean   333.9 ns  p50   521.0  p99   951.8  p99.9  1372.6
+  pgm                      eps=128               4143880 B  build   8482.8 ms  mean   376.6 ns  p50   551.0  p99  1011.9  p99.9  1312.5
+  pgm                      eps=512                810544 B  build   7606.6 ms  mean   430.5 ns  p50   671.3  p99  1192.3  p99.9  1693.2
+  pgm                      eps=2048                94680 B  build   6444.0 ms  mean   571.0 ns  p50   871.7  p99  1502.9  p99.9  2394.5
+  radixspline              bits=24;err=8       196009280 B  build   3252.1 ms  mean   696.6 ns  p50   981.9  p99  1643.1  p99.9  2875.5
+  radixspline              bits=22;err=16       82327296 B  build   2910.6 ms  mean   649.7 ns  p50   901.7  p99  1512.9  p99.9  2194.2
+  radixspline              bits=20;err=32       36947600 B  build   2459.2 ms  mean   592.8 ns  p50   781.5  p99  1352.6  p99.9  1843.5
+  radixspline              bits=18;err=64       17303184 B  build   2075.1 ms  mean   588.9 ns  p50   751.4  p99  1302.5  p99.9  1713.3
+  radixspline              bits=16;err=128       8299056 B  build   2089.1 ms  mean   570.6 ns  p50   771.5  p99  1322.5  p99.9  1943.7
+  radixspline              bits=14;err=256       3988996 B  build   1959.0 ms  mean   604.8 ns  p50   751.4  p99  1312.5  p99.9  2454.7
+  btree                    every=8             425782240 B  build    653.2 ms  mean   561.0 ns  p50   831.6  p99  1382.6  p99.9  2725.2
+  btree                    every=32            106445824 B  build    167.4 ms  mean   505.4 ns  p50   721.4  p99  1192.3  p99.9  1863.5
+  btree                    every=128            26612176 B  build     42.1 ms  mean   506.2 ns  p50   681.3  p99  1152.2  p99.9  1512.9
+  btree                    every=512             6653632 B  build     12.1 ms  mean   552.4 ns  p50   771.5  p99  1282.4  p99.9  1843.5
+  btree                    every=2048            1664264 B  build      3.1 ms  mean   600.7 ns  p50   871.7  p99  1492.8  p99.9  2404.6
+  btree                    every=8192             416264 B  build      0.9 ms  mean   681.1 ns  p50  1021.9  p99  1703.2  p99.9  3216.1
+done fb_200M_uint64
+== osm_cellids_200M_uint64: 200000000 keys in file, 200000000 distinct used, loaded in 3749 ms
+  oracle                   mean    12.4 ns  p50   220.4  p99   501.0
+  binary_search            std::lower_bound            0 B  build      0.0 ms  mean   834.9 ns  p50  1242.4  p99  2274.3  p99.9  6151.7
+  binary_search_branchless cmov                        0 B  build      0.0 ms  mean  1182.1 ns  p50  2114.0  p99  3336.3  p99.9 10099.2
+  interpolation            8 probes                    0 B  build      0.0 ms  mean  2317.3 ns  p50  3085.9  p99  4909.3  p99.9 13485.6
+  eytzinger                prefetch           1600000008 B  build    804.5 ms  mean   345.4 ns  p50   601.1  p99  1052.0  p99.9  2104.0
+  rmi                      leaves=6250000      150000016 B  build   2463.3 ms  mean   291.5 ns  p50   601.1  p99  1563.0  p99.9  2294.4
+  rmi                      leaves=1562500       37500016 B  build   2261.8 ms  mean   347.6 ns  p50   711.4  p99  1683.2  p99.9  2514.8
+  rmi                      leaves=390625         9375016 B  build   2215.7 ms  mean   411.4 ns  p50   781.5  p99  1753.3  p99.9  2675.1
+  rmi                      leaves=97656          2343760 B  build   2193.6 ms  mean   483.9 ns  p50   931.8  p99  1893.6  p99.9  3045.8
+  rmi                      leaves=24414           585952 B  build   2279.1 ms  mean   559.2 ns  p50  1062.0  p99  1993.8  p99.9  3376.4
+  rmi                      leaves=6103            146488 B  build   2218.7 ms  mean   639.2 ns  p50  1212.3  p99  2224.2  p99.9  4007.6
+  rmi_robust               leaves=6250000      150000016 B  build   2345.4 ms  mean   289.5 ns  p50   591.1  p99  1573.0  p99.9  2244.3
+  rmi_robust               leaves=1562500       37500016 B  build   2180.5 ms  mean   345.6 ns  p50   701.3  p99  1703.2  p99.9  2484.7
+  rmi_robust               leaves=390625         9375016 B  build   2224.8 ms  mean   414.2 ns  p50   831.6  p99  1823.5  p99.9  2655.0
+  rmi_robust               leaves=97656          2343760 B  build   2206.6 ms  mean   482.8 ns  p50   921.7  p99  1853.5  p99.9  2845.4
+  rmi_robust               leaves=24414           585952 B  build   2206.2 ms  mean   602.1 ns  p50  1042.0  p99  2043.9  p99.9  3316.3
+  rmi_robust               leaves=6103            146488 B  build   1597.8 ms  mean   516.6 ns  p50  1102.1  p99  1993.8  p99.9  3296.3

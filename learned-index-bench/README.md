@@ -76,3 +76,14 @@ python outliers.py results/<cpu-name>_<arch>_outliers.csv
 At 10M and 100M keys it times `std::lower_bound`, the Eytzinger layout, the RMI and `rmi_trim`, first on the keys as generated and then with the 20 largest keys replaced by 20 keys spread from 2^55 to 2^63 (datasets `uniform+outliers`, `lognormal+outliers`). The key count and the queries are the same in both cases. Every row is checked against `std::lower_bound` on 20,000 queries and on each of the 20 keys before it is timed. The run takes about 10 minutes and needs about 2 GB of free RAM. Plug in the laptop, close other apps, and write a `results/<cpu-name>_<arch>_outliers_machine.txt` like the ones of the AC runs.
 
 `outliers.py` prints, per distribution and key count, what the outlier keys cost the RMI, what the trimmed root gets back, and how the trimmed root compares with the Eytzinger layout.
+
+Results on the two laptops that never saw the fix being designed (AC power, 20 injected keys, fastest leaf count of each index, ns per lookup):
+
+| CPU | Keys | RMI, clean | RMI, outliers | Trimmed root, outliers | Eytzinger | Outliers slow the RMI | Trimmed vs Eytzinger |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Intel Core i7-1355U | uniform 100M | 108 | 143 | 115 | 380 | 1.32× | 3.31× |
+| Intel Core i7-1355U | lognormal 98M | 213 | 1895 | 171 | 407 | 8.88× | 2.37× |
+| Apple M6 | uniform 100M | 35 | 44 | 35 | 76 | 1.25× | 2.17× |
+| Apple M6 | lognormal 98M | 72 | 652 | 62 | 76 | 9.00× | 1.22× |
+
+The trimmed root removes the slowdown on both CPUs. On the keys as generated it is within 5% of the plain RMI on uniform keys and 7 to 15% faster on lognormal keys. At 10M lognormal keys on the M6 it is 0.95× as fast as the Eytzinger layout, in line with the in-cache results. `python outliers.py results/intel_i7_1355u_x86_outliers.csv results/apple_m6_arm_outliers.csv` prints every row.

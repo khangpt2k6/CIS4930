@@ -1,0 +1,18 @@
+C:/Users/2006t/sosd_data/fb_200M_uint64: removed the key 2^64-1 (PGM-index sentinel)
+== fb_200M_uint64: 200000000 keys in file, 199999999 distinct used, loaded in 5262 ms
+tsc 1.9962 ticks/ns, empty-lookup timer cost: p50 60 ticks (30.1 ns, subtracted), p99 60.1 ns, p99.9 60.1 ns [0]
+  eytzinger                prefetch           1600000000 B  build    887.7 ms  mean   352.8 ns  p50   621.2  p99   991.9  p99.9  1793.4
+  rmi                      leaves=6249999      149999992 B  build   2295.0 ms  mean   805.0 ns  p50  1432.7  p99  2554.8  p99.9  8856.8
+  rmi                      leaves=1562499       37499992 B  build   2521.1 ms  mean   816.9 ns  p50  1683.2  p99  3246.2  p99.9 12804.3
+  rmi                      leaves=390624         9374992 B  build   2220.8 ms  mean   749.6 ns  p50  1372.6  p99  2384.5  p99.9  6682.7
+  rmi                      leaves=97656          2343760 B  build   2189.1 ms  mean   746.5 ns  p50  1392.6  p99  2514.8  p99.9  7915.0
+  rmi                      leaves=24414           585952 B  build   2270.0 ms  mean   739.8 ns  p50  1362.6  p99  2294.4  p99.9  5961.3
+  rmi                      leaves=6103            146488 B  build   2173.0 ms  mean  1374.3 ns  p50  2224.2  p99  3476.6  p99.9 11211.3
+  rmi_robust               leaves=6249999      149999992 B  build   2858.2 ms  mean   211.4 ns  p50   551.0  p99  1042.0  p99.9  2164.1
+  rmi_robust               leaves=1562499       37499992 B  build   2438.5 ms  mean   251.1 ns  p50   571.1  p99  1102.1  p99.9  1522.9
+  rmi_robust               leaves=390624         9374992 B  build   2268.6 ms  mean   267.3 ns  p50   621.2  p99  1162.2  p99.9  1643.1
+  rmi_robust               leaves=97656          2343760 B  build   2221.2 ms  mean   325.2 ns  p50   761.4  p99  1342.5  p99.9  2033.9
+  rmi_robust               leaves=24414           585952 B  build   2073.1 ms  mean   381.3 ns  p50   801.5  p99  1422.7  p99.9  2254.3
+  rmi_robust               leaves=6103            146488 B  build   2135.2 ms  mean   423.6 ns  p50   921.7  p99  1653.1  p99.9  3346.4
+done fb_200M_uint64
+peak memory 3.01 GiB

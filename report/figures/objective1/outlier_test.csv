@@ -1,0 +1,9 @@
+file,keys,n,std_ns,eytzinger_ns,rmi_clean_ns,rmi_trim_clean_ns,rmi_outliers_ns,rmi_trim_outliers_ns,outliers_slow_rmi_by,trim_speeds_rmi_by,trim_vs_clean_rmi,trim_vs_eytzinger
+intel_i7_1355u_x86_outliers.csv,uniform,10000000,649.26,170.4,88.44,91.82,152.08,86.37,1.72,1.761,0.977,1.973
+intel_i7_1355u_x86_outliers.csv,uniform,99999994,1007.28,380.27,107.8,112.5,142.74,114.85,1.324,1.243,1.065,3.311
+intel_i7_1355u_x86_outliers.csv,lognormal,9980657,580.82,162.06,148.08,125.7,1013.42,115.92,6.844,8.742,0.783,1.398
+intel_i7_1355u_x86_outliers.csv,lognormal,98136428,917.69,406.58,213.47,185.94,1894.83,171.35,8.876,11.058,0.803,2.373
+apple_m6_arm_outliers.csv,uniform,10000000,94.2,40.51,20.11,20.43,43.84,20.49,2.18,2.14,1.019,1.977
+apple_m6_arm_outliers.csv,uniform,99999992,284.45,75.8,35.07,35.3,43.79,34.96,1.249,1.253,0.997,2.168
+apple_m6_arm_outliers.csv,lognormal,9980657,93.77,42.28,52.06,44.26,158.49,44.38,3.044,3.571,0.852,0.953
+apple_m6_arm_outliers.csv,lognormal,98136428,280.48,75.51,72.45,67.11,652.34,61.81,9.004,10.554,0.853,1.222

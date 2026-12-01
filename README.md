@@ -27,6 +27,7 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 - Against a tuned baseline the learned lead is 1.2 to 1.9×, not the 2.3 to 5.4× measured against `std::lower_bound`; on fb the learned index loses. With at most 10 MB of index it beats a B+tree by 1.5 to 3.5×.
 - Hardware counters: out of cache a learned lookup waits for 2 to 6 DRAM fills, against 8 to 10 for a B+tree; in cache its lead over `std::lower_bound` is a lead in branch misses (`report/objective3_counters.md`).
 - It fails on outliers (20 keys of fb break the RMI and RadixSpline), in cache, under heavy inserts and long range scans (`report/objective4_limitations.md`).
+- A fix added after the main run: an RMI root fitted without the top and bottom 0.1% of the keys takes 174 to 211 ns on fb in three trials, 1.7 to 2.2× faster than the Eytzinger layout in the same trials (`wp12/README.md`). On the Intel and Apple laptops it removes the 9× slowdown that 20 injected extreme keys cause on 98M lognormal keys (`learned-index-bench/README.md`).
 - On three laptop CPUs (AC power, two runs each) the RMI's lead over binary search grows with data size: 6.5× (AMD), 7.6× (Intel) and 9.0× (Apple M6) at 100M uniform keys, and 2.3 to 2.8× over the best tuned search. On lognormal keys the M6 only ties the best tuned search, and a battery run made the Intel 1.2 to 1.9× slower out of cache (`report/objective5_hardware.md`).
 - Builds repay their cost after 0.03 to 0.28 lookups per key against a B+tree.
 

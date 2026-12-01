@@ -33,6 +33,13 @@ done
 "$PY" wp12/scripts/compare_ablation.py wp12/runs/20261127-181801-fb-outliers-kept wp12/runs/20261127-183302-fb-outliers-removed \
   --copy report/figures/objective1/wp12_fb_outliers.csv
 
+echo "== Trimmed RMI root: fb on the AMD laptop, and the outlier test on the Intel and Apple laptops"
+T=wp12/runs/20261130-233711-robust-root
+"$PY" wp12/scripts/trimmed_root.py --csv report/figures/objective1/wp12_trimmed_root.csv \
+  wp12/runs/20261130-233104-fb-robust-probe/trial1.csv "$T/trial1.csv" "$T/trial2.csv"
+(cd learned-index-bench && "$PY" outliers.py --csv ../report/figures/objective1/outlier_test.csv \
+  results/intel_i7_1355u_x86_outliers.csv results/apple_m6_arm_outliers.csv)
+
 echo "== Tuned baselines and oracle on synthetic keys"
 (cd learned-index-bench && "$PY" baselines.py results/ryzen_ai7_350_x86_baselines.csv ../report/figures/objective1 \
   "AMD Ryzen AI 7 350" 16777216)
