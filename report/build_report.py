@@ -2,8 +2,8 @@
 
     python report/build_report.py
 
-It fills CIS4930_Final_Report_Template.docx (repository root) and writes report/Group01_Final.docx. With Microsoft
-Word installed it also writes report/Group01_Final.pdf and checks the two hard limits of the template: Sections 1 to
+It fills CIS4930_Final_Report_Template.docx (repository root) and writes report/CIS4930_GROUP1_FINALPROJECT_REPORT.docx. With Microsoft
+Word installed it also writes report/CIS4930_GROUP1_FINALPROJECT_REPORT.pdf and checks the two hard limits of the template: Sections 1 to
 9 end on page 8 or earlier, and the abstract has at most 150 words. The template's fonts, margins, headings, and
 tables are kept as they are; only the grey guidance text is removed.
 
@@ -30,10 +30,10 @@ sys.path.insert(0, HERE)
 import final_figures as F  # noqa: E402
 
 TEMPLATE = os.path.join(ROOT, "CIS4930_Final_Report_Template.docx")
-OUT_DOCX = os.path.join(HERE, "Group01_Final.docx")
-OUT_PDF = os.path.join(HERE, "Group01_Final.pdf")
+OUT_DOCX = os.path.join(HERE, "CIS4930_GROUP1_FINALPROJECT_REPORT.docx")
+OUT_PDF = os.path.join(HERE, "CIS4930_GROUP1_FINALPROJECT_REPORT.pdf")
 FIGDIR = os.path.join(HERE, "figures", "final")
-REPO = "https://github.com/khangpt2k6/CIS4930"
+REPO = "https://github.com/khangpt2k6/CIS4930_GROUP1_FINALPROJECT"
 X = F.X
 LB = "{c:std::lower_bound}"
 
@@ -397,7 +397,7 @@ def content(table3, table6, fig):
                  "{c:report/objective2_tables.py}), the check of Section 5 against the raw results, the related work "
                  "and conclusion text, the abstract, and a run of {c:reproduce.sh}."],
                 ["Vishakha Tiwari", "The final presentation slides and the talk script "
-                 "({c:slides/Group01_Final.pptx}). The Intel laptop runs for the cross-CPU comparison, on battery "
+                 "({c:slides/CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx}). The Intel laptop runs for the cross-CPU comparison, on battery "
                  "and on AC power with the tuned baselines ({c:learned-index-bench/results/}), the cross-check with the original "
                  "SOSD benchmark at 50M keys ({c:sosd-results-50M/}), and the outlier test on the Intel laptop."],
                 ["Sevara Badriddinova", "Inserts, range scans, and build time with ALEX ({c:wp4/}), the SOSD and ALEX "

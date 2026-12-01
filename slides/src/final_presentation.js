@@ -1,4 +1,4 @@
-// Generates slides/final_presentation.pptx, the team's final deck.
+// Generates slides/CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx, the team's final deck.
 // Run from slides/src:  node final_presentation.js
 // Needs: npm install pptxgenjs react react-dom react-icons sharp   (icons are rendered to PNG with sharp)
 // Optional: set PPTX_THEME_HELPER to the pptx skill's scripts/apply_theme.js to embed the palette in the theme.
@@ -25,7 +25,7 @@ const THEME = { name: 'Learned Indexes', headFontFace: HF, bodyFontFace: BF,
   colors: { dk1: INK, lt1: WHITE, dk2: NIGHT, lt2: TINT, accent1: HOT, accent2: AMBER, accent3: COOL, accent4: COOL2,
             accent5: ARM, accent6: X86, hlink: COOL, folHlink: '6D4C9F' } };
 const FIG = '../figures/';
-const OUT = '../final_presentation.pptx';
+const OUT = '../CIS4930_GROUP1_FINALPROJECT_BACKUP_SLIDES.pptx';
 const QUESTIONS = ['Is it better?', 'Why does it win?', 'Where does it fail?', 'Does it transfer?', 'What does it cost?', 'Would anyone use it?'];
 
 const pres = new pptxgen();
@@ -735,7 +735,7 @@ async function build() {
   { const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusion' });
     T(s, 'Questions?', { x: 0.6, y: 1.6, w: 12, h: 1.4, fontFace: HF, fontSize: 66, bold: true, color: WHITE, valign: 'bottom' });
     s.addImage({ data: ICONS.github, x: 0.6, y: 3.2, w: 0.42, h: 0.42, altText: 'GitHub logo' });
-    T(s, 'Code, data and results: github.com/khangpt2k6/CIS4930', { x: 1.2, y: 3.2, w: 11.4, h: 0.45, fontSize: 20, color: ONDARK, valign: 'middle' });
+    T(s, 'Code, data and results: github.com/khangpt2k6/CIS4930_GROUP1_FINALPROJECT', { x: 1.2, y: 3.2, w: 11.4, h: 0.45, fontSize: 20, color: ONDARK, valign: 'middle' });
     T(s, 'Tuan Khang Phan  ·  Riyon Praveen  ·  Vishakha Tiwari  ·  Sevara Badriddinova', { x: 0.6, y: 3.75, w: 12, h: 0.4, fontSize: 15, color: FAINT });
     arrayStrip(s, 0.6, 6.25, 32, 0.32, 0.067, 18, 24, 21, NIGHT2, '5A2A22');
     s.addNotes('References: [1] Kraska et al., SIGMOD 2018. [2] Marcus et al., PVLDB 14(1) 2020. [3] Ferragina and Vinciguerra, PVLDB 13(8) 2020. [4] Kipf et al., aiDM 2020. [5] Ding et al., SIGMOD 2020.'); }

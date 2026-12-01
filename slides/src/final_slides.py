@@ -1,4 +1,4 @@
-"""Builds the final presentation, slides/Group01_Final.pptx, from the course template.
+"""Builds the final presentation, slides/CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx, from the course template.
 
     python slides/src/final_slides.py
 
@@ -19,7 +19,7 @@ import final_figures as F  # noqa: E402
 
 TEMPLATE = os.path.join(ROOT, "CIS4930_Final_Presentation_Template.pptx")
 FIG = os.path.join(ROOT, "slides", "figures")
-OUT = os.path.join(ROOT, "slides", "Group01_Final.pptx")
+OUT = os.path.join(ROOT, "slides", "CIS4930_GROUP1_FINALPROJECT_SLIDES.pptx")
 X = F.X
 
 # Template slide 1, "the question". Keys are the placeholder ids of the layout.
