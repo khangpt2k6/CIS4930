@@ -11,8 +11,7 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const sharp = require("sharp");
 const Lu = require("react-icons/lu");
 
-const ICONS = { key: "LuKeyRound", model: "LuBrain", window: "LuScanSearch", position: "LuMapPin", tree: "LuNetwork",
-  learned: "LuChartLine", memory: "LuMemoryStick", data: "LuDatabase", hardware: "LuLaptop", search: "LuSearch" };
+const ICONS = { key: "LuKeyRound", model: "LuBrain", window: "LuScanSearch", position: "LuMapPin" };
 const out = path.join(__dirname, "..", "figures", "icons");
 
 (async () => {

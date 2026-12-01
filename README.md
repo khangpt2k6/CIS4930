@@ -35,7 +35,7 @@ Needs Python 3 with matplotlib. The rerun also needs a C++17 compiler, about 4 G
 | File | What it is |
 |---|---|
 | `report/Group01_Final.pdf` (and `.docx`) | the final report, written into the course template: abstract, sections 1 to 9 in 8 pages, references, appendices |
-| `slides/Group01_Final.pptx` (and `.pdf`) | the final presentation: one opening slide with the approach, then the two slides of the course template, with the talk script in the notes |
+| `slides/Group01_Final.pptx` (and `.pdf`) | the final presentation: the two slides of the course template, with the talk script and its speakers in the notes |
 | `slides/final_presentation.pptx` (and `.pdf`) | the long version of the deck (30 slides), kept as backup for questions |
 | `reproduce.sh` | one command for the main results table |
 

@@ -76,11 +76,6 @@ def icon_rgba(name, color):
     return out
 
 
-def save_icon(name, color, path):
-    from PIL import Image
-    Image.fromarray(icon_rgba(name, color)).save(path)
-
-
 def put_icon(ax, name, cx, cy, size, color, disc=None, zorder=7):
     """Draw an icon centered at (cx, cy), `size` inches wide, optionally on a soft disc."""
     limits = ax.get_xlim(), ax.get_ylim()
@@ -173,121 +168,6 @@ def approach(path, w=4.6, h=2.85):
     ax.text(px, strip_y - 0.06, "search only this window (p ± ε)", fontsize=7, color=TEAL, fontweight="bold",
             ha="center", va="top")
     ax.text(x0, strip_y - 0.06, "sorted array", fontsize=6.6, color=GRAY, ha="left", va="top")
-    fig.savefig(path)
-    plt.close(fig)
-
-
-def _points(n, P, seed):
-    pts = []
-    for i in range(n):
-        seed = (seed * 1664525 + 1013904223) % 4294967296
-        t = (i + 0.3 + 0.4 * seed / 4294967296) / n
-        pts.append(P(t, _cdf(t)))
-    return pts
-
-
-def _strip(ax, x0, x1, y, cell, n, hit, window, on):
-    """A sorted array drawn as n cells; `window` cells on each side of `hit` are the ones a learned index searches."""
-    g = 0.03
-    cw = (x1 - x0 - (n - 1) * g) / n
-    for i in range(n):
-        fill, edge = ("white", RULE) if abs(i - hit) > window else (TEALSOFT, TEALSOFT)
-        if i == hit:
-            fill = edge = on
-        ax.add_patch(Rectangle((x0 + i * (cw + g), y), cw, cell, fc=fill, ec=edge, lw=0.7))
-    return x0 + hit * (cw + g) + cw / 2
-
-
-def architecture(path, w=12.43, h=4.55):
-    """The opening slide: how a B+tree and a learned index each find a key. Schematic, not measured data."""
-    fig = plt.figure(figsize=(w, h), dpi=220)
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, w)
-    ax.set_ylim(0, h)
-    ax.axis("off")
-    mid = w / 2
-    ax.plot([mid, mid], [0.15, h - 0.1], color=RULE, lw=0.9)
-    strip_y, cell = 1.34, 0.17
-
-    # ---- left: a B+tree follows pointers, one dependent memory read per level
-    L0, L1 = 0.2, mid - 0.4
-    span = L1 - L0
-    put_icon(ax, "tree", L0 + 0.22, h - 0.26, 0.26, NAVY, disc="#E6EBF2")
-    ax.text(L0 + 0.56, h - 0.26, "B+tree: follow the pointers", fontsize=15, fontweight="bold", color=NAVY, va="center")
-    cx = L0 + span / 2
-
-    def node(c, y, nw, on, keys):
-        x = c - nw / 2
-        ax.add_patch(FancyBboxPatch((x, y), nw, 0.34, boxstyle="round,pad=0,rounding_size=0.05", fc=NAVY if on else "white",
-                                    ec=NAVY if on else RULE, lw=1.1, zorder=3))
-        for k in range(1, keys):
-            ax.plot([x + nw * k / keys] * 2, [y + 0.07, y + 0.27], color="#8FA3BF" if on else RULE, lw=0.9, zorder=4)
-
-    def hop(x, y, k):
-        ax.add_patch(Circle((x, y), 0.135, fc="white", ec=NAVY, lw=1.3, zorder=6))
-        ax.text(x, y - 0.005, str(k), ha="center", va="center", fontsize=10.5, fontweight="bold", color=NAVY, zorder=7)
-
-    ry, iy, ly = 3.55, 2.78, 2.01
-    inner = [cx - span * 0.32, cx, cx + span * 0.32]
-    leaves = [L0 + span * (0.08 + 0.168 * i) for i in range(6)]
-    for i, c in enumerate(inner):
-        ax.plot([cx, c], [ry, iy + 0.34], color=NAVY if i == 1 else RULE, lw=2.0 if i == 1 else 1.0, zorder=2)
-    for i, c in enumerate(leaves):
-        ax.plot([inner[i // 2], c], [iy, ly + 0.34], color=NAVY if i == 3 else RULE, lw=2.0 if i == 3 else 1.0, zorder=2)
-    node(cx, ry, 1.55, True, 4)
-    for i, c in enumerate(inner):
-        node(c, iy, 1.35, i == 1, 4)
-    for i, c in enumerate(leaves):
-        node(c, ly, 0.8, i == 3, 3)
-    hx = _strip(ax, L0 + 0.1, L1 - 0.1, strip_y, cell, 33, 21, -1, NAVY)
-    ax.annotate("", xy=(hx, strip_y + cell + 0.03), xytext=(leaves[3], ly),
-                arrowprops=dict(arrowstyle="-|>", color=NAVY, lw=2.0, shrinkA=0, shrinkB=0, mutation_scale=12), zorder=2)
-    hop(cx, (ry + iy + 0.34) / 2, 1)
-    hop((inner[1] + leaves[3]) / 2, (iy + ly + 0.34) / 2, 2)
-    hop((leaves[3] + hx) / 2, (ly + strip_y + cell) / 2, 3)
-    ax.text(L0 + 0.1, strip_y - 0.1, "sorted keys", fontsize=10.5, color=GRAY, va="top")
-    ax.text(L0, 0.80, "Each level is a memory read that depends on the one before it.", fontsize=12, color=INK, va="center")
-    put_icon(ax, "memory", L0 + 0.16, 0.42, 0.28, NAVY)
-    ax.text(L0 + 0.44, 0.42, "8 to 10 dependent reads from DRAM at 100M keys", fontsize=14, fontweight="bold", color=NAVY,
-            va="center")
-
-    # ---- right: a learned index predicts the position, then searches a small window
-    R0, R1 = mid + 0.4, w - 0.2
-    put_icon(ax, "learned", R0 + 0.22, h - 0.26, 0.26, TEAL, disc="#E3F1EF")
-    ax.text(R0 + 0.56, h - 0.26, "Learned index: predict, then search", fontsize=15, fontweight="bold", color=TEAL,
-            va="center")
-    x0, x1, y0, y1 = R0 + 0.25, R1 - 0.15, 1.86, 3.85
-    P = lambda t, v: (x0 + t * (x1 - x0), y0 + v * (y1 - y0))
-    ax.plot([x0, x0], [y0, y1 + 0.08], color=GRAY, lw=1.0)
-    ax.plot([x0, x1 + 0.06], [y0, y0], color=GRAY, lw=1.0)
-    pts = _points(60, P, 5)
-    ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=13, color=FAINT, zorder=2, linewidths=0)
-    q = 0.5
-    a, b = P(0.18, _cdf(q) - 0.40), P(0.82, _cdf(q) + 0.40)
-    ax.plot([a[0], b[0]], [a[1], b[1]], color=TEAL, lw=3.4, solid_capstyle="round", zorder=3)
-    px, py = P(q, _cdf(q))
-    n = 33
-    g = 0.03
-    cw = (x1 - x0 - (n - 1) * g) / n
-    left = px - (n // 2) * (cw + g) - cw / 2
-    _strip(ax, left, left + n * (cw + g) - g, strip_y, cell, n, n // 2, 3, RUST)
-    ax.plot([x0, px], [py, py], color=RUST, lw=1.3, ls=(0, (3, 2)), zorder=3)
-    ax.annotate("", xy=(px, strip_y + cell + 0.03), xytext=(px, py),
-                arrowprops=dict(arrowstyle="-|>", color=RUST, lw=1.3, ls=(0, (3, 2)), shrinkA=0, shrinkB=0, mutation_scale=11))
-    ax.add_patch(Circle((px, py), 0.075, fc=RUST, ec="white", lw=1.3, zorder=6))
-    ax.text(x0 + 0.1, py + 0.07, "predicted position", fontsize=11.5, color=RUST, fontweight="bold", va="bottom")
-    ax.text(px - 0.1, y0 - 0.09, "key", fontsize=11.5, color=RUST, fontweight="bold", ha="right", va="top")
-    ax.text(b[0] - 0.15, b[1] + 0.12, "model f(key)", fontsize=11.5, color=TEAL, fontweight="bold", ha="right", va="bottom")
-    ax.text(x1, y0 + 0.08, "sorted keys", fontsize=10.5, color=GRAY, ha="right", va="bottom")
-    ax.text(px + 0.75, strip_y + cell + 0.12, "search only this window", fontsize=11.5, color=TEAL, fontweight="bold",
-            ha="left", va="bottom")
-    ax.text(R0, 0.80, "The model predicts the position. A short search around it finds the key.", fontsize=12,
-            color=INK, va="center")
-    put_icon(ax, "memory", R0 + 0.16, 0.42, 0.28, TEAL)
-    ax.text(R0 + 0.44, 0.42, "2 to 6 dependent reads from DRAM at 100M keys", fontsize=14, fontweight="bold", color=TEAL,
-            va="center")
-    put_icon(ax, "key", px - 0.62, y0 - 0.2, 0.2, RUST)
-    put_icon(ax, "window", px + 0.58, strip_y + cell + 0.25, 0.22, TEAL)
     fig.savefig(path)
     plt.close(fig)
 
@@ -394,5 +274,4 @@ if __name__ == "__main__":
     main_plot(os.path.join(out, "main_slide.png"))
     main_plot(os.path.join(out, "main_report.png"), 6.5, 2.3)
     fb_outliers(os.path.join(out, "fb_report.png"))
-    architecture(os.path.join(out, "architecture_slide.png"))
-    print("wrote 6 figures to", out)
+    print("wrote 5 figures to", out)
