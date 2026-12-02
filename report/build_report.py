@@ -178,17 +178,20 @@ def content(table3, table6, fig):
                   "the 64-bit key. The label is the position of the key in the sorted array, so every key is a "
                   "labelled example at no cost: 200M labels per dataset. Training is one fit over the sorted keys at "
                   "build time, on one core. One inference is a few arithmetic operations, followed by a search in a "
-                  "small window around the prediction. Each index records its largest prediction error at build "
-                  "time, so the window always contains the answer."),
+                  "small window around the prediction. The window is an error bound: our RMI records the largest "
+                  "error of each leaf at build time, and the PGM-index and RadixSpline are built to stay within "
+                  "a chosen error ε, so the window always contains the answer."),
             ("fig", fig["approach"], 6.3),
-            ("cap", "{b:Figure 1: A learned index.} The model predicts the position of the query key. A search over a "
-                    "window bounded by the largest build-time error then finds the exact position."),
+            ("cap", "{b:Figure 1: A learned index.} The model, a set of linear pieces, predicts the position p of the "
+                    "query key. Every key lies within ε of its prediction, so a search of the array within "
+                    "p ± ε finds the true position."),
             ("p", "We evaluate four learned indexes, each with a setting that trades memory for accuracy. The "
                   "{i:RMI} [1] is a linear root model that routes a key to one of many linear leaf models (6 leaf "
                   "counts, n/32 to n/32768). The {i:PGM-index} [5] fits recursive linear segments with error at most "
                   "ε (5 values, 8 to 2048). {i:RadixSpline} [6] fits an error-bounded spline and finds the "
                   "segment through a table over key prefixes (6 settings). {i:ALEX} [7] is an adaptive tree of linear "
-                  "models over gapped arrays that accepts inserts. We use it for the update experiments."),
+                  "models over gapped arrays that accepts inserts. It keeps no error bound and searches outward "
+                  "from its prediction. We use it for the update experiments."),
             ("p", "We wrote the RMI, the benchmark drivers, the tuned binary searches, the oracle, the counter "
                   "harness, and the analysis scripts. We reused the authors' code for the PGM-index, RadixSpline, "
                   "and ALEX (commits c6fcf3d, ab96aa5, and 4370da6, linked in the references), the STX B+tree 0.9 "
@@ -327,8 +330,8 @@ def content(table3, table6, fig):
                     "inference."),
             ("p", "A learned index would run inside a storage engine, over sorted data that is written once and read "
                   "many times, such as the immutable sorted files of a log-structured store. The model runs on "
-                  "every lookup, and the build runs once per file, at each compaction. A wrong prediction cannot return a wrong answer, because each index stores its "
-                  "largest error and the final search covers that window. The practical risk is a slowdown, as on "
+                  "every lookup, and the build runs once per file, at each compaction. A wrong prediction cannot return a wrong answer, because the final search "
+                  "always covers the error of the model. The practical risk is a slowdown, as on "
                   "fb, so a system should keep a tuned search as a fallback. Retraining is a rebuild, which takes "
                   "seconds."),
         ],

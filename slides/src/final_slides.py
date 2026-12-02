@@ -38,7 +38,7 @@ QUESTION = {
          "12 to 13\u00a0ns. A learned index counts as better only if it beats the fastest of these.",
     # 3 Our approach (text under the diagram)
     120: "Models: RMI, PGM-index, RadixSpline, ALEX. Input: a 64-bit key. Label: its position in the sorted array, so "
-         "labels are free. One fit per size, five or six sizes per index. The stored largest error bounds the search.",
+         "labels are free. One fit per size, five or six sizes per index. A short search finds the exact position.",
     # 4 Setup
     123: "Four 200M-key SOSD datasets (books, fb, osm, wiki) and synthetic keys. Three laptops: AMD, Intel, Apple M6. "
          "Code and sweeps were fixed on the AMD laptop. Held out: Intel, M6, inserts, and scans. 2M lookups, 1 warm-up "
@@ -86,7 +86,7 @@ NOTES_QUESTION = """
 
 [TUAN] Our baselines are five non-ML searches, including the Eytzinger layout and a B+tree swept over six sizes, plus an oracle that already knows the answer. A learned index counts as better only if it beats the fastest of these.
 
-[SEVARA or RIYON] The approach: a model maps a key to its position, which is the key's rank in the sorted array, so labels are free. We test RMI, PGM-index, RadixSpline and ALEX. The index stores its largest error, so the answer is always inside the search window.
+[SEVARA or RIYON] The approach: a model maps a key to its position, which is the key's rank in the sorted array, so labels are free. We test RMI, PGM-index, RadixSpline and ALEX. The search covers the error bound of the model, so the answer is always inside the search window.
 
 [VISHAKHA, about 40 s] Setup. We used four 200M-key SOSD datasets plus synthetic keys, and three laptops: AMD, Intel and Apple M6. We fixed the code and parameter sweeps on the AMD laptop, so the Intel and Apple runs, the inserts and the range scans are held-out tests. Every method gets the same keys, the same 2M queries, one core and the same timing loop. No GPU or API cost applies. Each index gets a size sweep, and SOSD numbers are the median of 3 trials.
 

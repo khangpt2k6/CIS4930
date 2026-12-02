@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mt
-from matplotlib.patches import FancyBboxPatch, Circle, Rectangle
+from matplotlib.patches import FancyBboxPatch, Circle, Polygon, Rectangle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "figures")
@@ -87,10 +87,20 @@ def put_icon(ax, name, cx, cy, size, color, disc=None, zorder=7):
     ax.set_ylim(limits[1])
 
 
-def _cdf(t):
+def _keys(t):
+    """Position (0 to 1) of the key at t (0 to 1) for the drawing: two dense regions with a sparse one between."""
     s = lambda v: 1 / (1 + math.exp(-v))
-    raw = lambda v: 0.55 * s((v - 0.3) * 9) + 0.45 * s((v - 0.75) * 12) + 0.12 * v
+    raw = lambda v: 0.50 * s((v - 0.22) * 24) + 0.50 * s((v - 0.78) * 24) + 0.15 * v
     return (raw(t) - raw(0)) / (raw(1) - raw(0))
+
+
+KNOTS = (0.0, 0.36, 0.64, 1.0)   # the model: straight pieces between these keys
+
+
+def _model(t):
+    for a, b in zip(KNOTS, KNOTS[1:]):
+        if a <= t <= b:
+            return _keys(a) + (_keys(b) - _keys(a)) * (t - a) / (b - a)
 
 
 def approach(path, w=4.6, h=2.85):
@@ -104,7 +114,7 @@ def approach(path, w=4.6, h=2.85):
     # the four steps, left to right
     steps = (("key", "key", "input, 64-bit", PANEL, RULE, INK, NAVY),
              ("model", "model f(key)", "labels = positions", TEAL, TEAL, "white", "#FFFFFF"),
-             ("window", "window p ± ε", "ε = largest build error", "#E9F4F2", TEAL, INK, TEAL),
+             ("window", "window p ± ε", "ε = error bound", "#E9F4F2", TEAL, INK, TEAL),
              ("position", "position", "exact output", PANEL, RULE, INK, NAVY))
     m, gap = 0.16, 0.30
     bw = (w - 2 * m - (len(steps) - 1) * gap) / len(steps)
@@ -129,50 +139,78 @@ def approach(path, w=4.6, h=2.85):
             ax.annotate("", xy=(x - 0.03, by + bh / 2), xytext=(x - gap + 0.03, by + bh / 2),
                         arrowprops=dict(arrowstyle="-|>", color=GRAY, lw=1.0, shrinkA=0, shrinkB=0, mutation_scale=8))
 
-    # the model: the positions of the keys (dots) and the line that predicts them
-    x0, x1, y0, y1 = 0.42, w - 0.30, 0.60, by - 0.36
+    # the plot: key value across, position in the sorted array up. The array itself stands along the position axis.
+    sx, sw = 0.30, 0.12
+    x0, x1, y0, y1 = sx + sw + 0.06, w - 0.34, 0.36, by - 0.40
     P = lambda t, v: (x0 + t * (x1 - x0), y0 + v * (y1 - y0))
-    ax.plot([x0, x0], [y0, y1 + 0.04], color=GRAY, lw=0.8)
     ax.plot([x0, x1 + 0.04], [y0, y0], color=GRAY, lw=0.8)
-    seed, pts = 11, []
-    for i in range(52):
+
+    seed, ts = 11, []
+    for i in range(46):
         seed = (seed * 1664525 + 1013904223) % 4294967296
-        t = (i + 0.3 + 0.4 * seed / 4294967296) / 52
-        pts.append(P(t, _cdf(t)))
-    ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=5, color=FAINT, zorder=2, linewidths=0)
-    q = 0.5
-    a, b = P(0.20, _cdf(q) - 0.36), P(0.80, _cdf(q) + 0.36)
-    ax.plot([a[0], b[0]], [a[1], b[1]], color=TEAL, lw=2.2, solid_capstyle="round", zorder=3)
-    px, py = P(q, _cdf(q))
-    strip_y, cell = 0.30, 0.105
-    ax.plot([x0, px], [py, py], color=RUST, lw=0.9, ls=(0, (3, 2)), zorder=3)
-    ax.annotate("", xy=(px, strip_y + cell + 0.02), xytext=(px, py),
-                arrowprops=dict(arrowstyle="-|>", color=RUST, lw=0.9, ls=(0, (3, 2)), shrinkA=0, shrinkB=0, mutation_scale=7))
-    ax.add_patch(Circle((px, py), 0.045, fc=RUST, ec="white", lw=0.9, zorder=6))
-    ax.text(x0 + 0.06, py + 0.04, "predicted position p", fontsize=7, color=RUST, fontweight="bold", va="bottom")
-    ax.text(px - 0.06, y0 - 0.05, "key", fontsize=7, color=RUST, fontweight="bold", ha="right", va="top")
-    ax.text(b[0] + 0.05, b[1], "model f(key)", fontsize=7, color=TEAL, fontweight="bold", va="center")
-    ax.text(x1, y0 + 0.05, "sorted keys", fontsize=6.6, color=GRAY, ha="right", va="bottom")
-    ax.text(x0 + 0.05, y1 + 0.02, "position", fontsize=6.6, color=GRAY, ha="left", va="center")
+        ts.append((i + 0.3 + 0.4 * seed / 4294967296) / 46)
+    eps = max(abs(_keys(t) - _model(t)) for t in ts)          # the largest error over all keys
+    q = min((t for t in ts if 0.80 < t < 0.93), key=lambda t: abs((_keys(t) - _model(t)) - 0.76 * eps))   # query key
+    p_pred, p_true = _model(q), _keys(q)
 
-    # the sorted array under the plot: only the window around p is searched
-    n = 37
-    g = 0.022
-    cw = (x1 - x0 - (n - 1) * g) / n
-    hit = n // 2
+    # the band p ± eps around the model, the model, and the keys
+    grid = [i / 200 for i in range(201)]
+    up = [P(t, min(1.0, _model(t) + eps)) for t in grid]
+    lo = [P(t, max(0.0, _model(t) - eps)) for t in reversed(grid)]
+    ax.add_patch(Polygon(up + lo, closed=True, fc=TEALSOFT, ec="none", alpha=0.55, zorder=1))
+    for a, b in zip(KNOTS, KNOTS[1:]):
+        (ax_, ay_), (bx_, by_) = P(a, _model(a)), P(b, _model(b))
+        ax.plot([ax_, bx_], [ay_, by_], color=TEAL, lw=1.9, solid_capstyle="round", zorder=3)
+    for k in KNOTS[1:-1]:
+        ax.add_patch(Circle(P(k, _model(k)), 0.028, fc="white", ec=TEAL, lw=0.9, zorder=4))
+    ax.scatter([P(t, _keys(t))[0] for t in ts], [P(t, _keys(t))[1] for t in ts], s=5.5, color=GRAY, zorder=5, linewidths=0)
+
+    # one lookup: query key -> model -> predicted position p -> window in the array -> true position
+    kx, py = P(q, p_pred)
+    ty = P(q, p_true)[1]
+    dash = dict(color=RUST, lw=0.9, ls=(0, (3, 2)), zorder=6)
+    ax.plot([kx, kx], [y0, py], **dash)
+    ax.annotate("", xy=(sx + sw + 0.012, py), xytext=(kx, py),
+                arrowprops=dict(arrowstyle="-|>", color=RUST, lw=0.9, ls=(0, (3, 2)), shrinkA=0, shrinkB=0, mutation_scale=7), zorder=6)
+    ax.add_patch(Circle((kx, py), 0.034, fc=RUST, ec="white", lw=0.7, zorder=8))
+    ax.add_patch(Circle((kx, ty), 0.034, fc=NAVY, ec="white", lw=0.7, zorder=8))
+    ax.plot([kx, kx], [y0 - 0.03, y0 + 0.03], color=RUST, lw=1.2, zorder=6)
+    ax.text(kx, y0 - 0.06, "query key", fontsize=7, color=RUST, fontweight="bold", ha="center", va="top")
+    ax.text(x0 + 0.08, py + 0.035, "predicted position p", fontsize=7, color=RUST, fontweight="bold", va="bottom")
+    ax.text(kx - 0.07, ty + 0.015, "true position", fontsize=7, color=NAVY, fontweight="bold", ha="right", va="bottom")
+    ax.text(P(0.45, 0)[0], y0 - 0.06, "key value", fontsize=6.6, color=GRAY, ha="center", va="top")
+    lx, ly = P(0.385, 0)[0], y0 + min(0.30, 0.25 * (y1 - y0))                      # a two-line legend in the empty corner under the model
+    ax.plot([lx, lx + 0.17], [ly, ly], color=TEAL, lw=1.9, solid_capstyle="round")
+    ax.text(lx + 0.23, ly, "model f(key), in linear pieces", fontsize=6.6, color=TEAL, fontweight="bold", va="center")
+    ax.add_patch(Rectangle((lx, ly - 0.165), 0.17, 0.07, fc=TEALSOFT, ec="none", alpha=0.75))
+    ax.text(lx + 0.23, ly - 0.13, "± ε band: holds every key", fontsize=6.6, color=TEAL, va="center")
+
+    # the sorted array along the position axis: only the cells within p ± eps are searched
+    n = 20
+    g = 0.012
+    ch = (y1 - y0 - (n - 1) * g) / n
+    cell_of = lambda v: min(n - 1, max(0, int(v * n)))
+    lo_c, hi_c = cell_of(p_pred - eps), cell_of(p_pred + eps)
     for i in range(n):
-        fill, edge = ("white", RULE) if abs(i - hit) > 3 else (TEALSOFT, TEALSOFT)
-        if i == hit:
-            fill = edge = RUST
-        ax.add_patch(Rectangle((x0 + i * (cw + g), strip_y), cw, cell, fc=fill, ec=edge, lw=0.6))
-    ax.text(px, strip_y - 0.06, "search only this window (p ± ε)", fontsize=7, color=TEAL, fontweight="bold",
-            ha="center", va="top")
-    ax.text(x0, strip_y - 0.06, "sorted array", fontsize=6.6, color=GRAY, ha="left", va="top")
+        fill, edge = ("white", RULE)
+        if lo_c <= i <= hi_c:
+            fill = edge = TEALSOFT
+        if i == cell_of(p_pred):
+            edge = RUST
+        if i == cell_of(p_true):
+            fill = edge = NAVY
+        ax.add_patch(Rectangle((sx, y0 + i * (ch + g)), sw, ch, fc=fill, ec=edge, lw=0.5, zorder=2))
+    wy0, wy1 = y0 + lo_c * (ch + g), y0 + hi_c * (ch + g) + ch
+    ax.plot([sx - 0.045, sx - 0.045], [wy0, wy1], color=TEAL, lw=1.1, solid_capstyle="butt")
+    for yy in (wy0, wy1):
+        ax.plot([sx - 0.045, sx - 0.015], [yy, yy], color=TEAL, lw=1.1)
+    ax.text(sx - 0.085, (wy0 + wy1) / 2, "search p ± ε", fontsize=6.6, color=TEAL, fontweight="bold", rotation=90,
+            ha="right", va="center")
+    ax.text(sx + sw / 2, y1 + 0.045, "position", fontsize=6.6, color=GRAY, ha="center", va="bottom")
+    ax.text(sx - 0.03, y0 - 0.06, "sorted array", fontsize=6.6, color=GRAY, ha="left", va="top")
     fig.savefig(path)
-    plt.close(fig)
 
 
-# -------------------------------------------------------------------------------------------------- main plot
 def main_plot(path, w=4.8, h=2.53):
     """Default, best non-ML baseline, ours, and the oracle on the same axes (report Table 3)."""
     rows = sosd_rows()
